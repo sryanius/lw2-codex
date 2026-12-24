@@ -182,11 +182,11 @@ tr.on td{background:var(--slot);color:var(--ink)}
   <main id="out"></main>
   <footer class="foot" id="foot"></footer>
 </div>
-<script src="data.js"></script>
-<script src="engine.js"></script>
-<script src="fit.js"></script>
-<script src="save.js"></script>
-<script src="cloud.js"></script>
+<script src="data.js?v=f46036e6"></script>
+<script src="engine.js?v=9db80065"></script>
+<script src="fit.js?v=f4bd3321"></script>
+<script src="save.js?v=edcc2089"></script>
+<script src="cloud.js?v=3d26fd92"></script>
 <script>
 "use strict";
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -491,6 +491,6 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",e=>{if(cur?.cfg&&e.target.matches("select[data-f]")){cur.s[e.target.dataset.f]=e.target.value;cur.draw()}});
 $("#foot").textContent=`LostWorld2 ${D.ver} 기준입니다. 게임이 업데이트되면 수치가 달라질 수 있습니다. 게임의 이름과 그림은 TownSoft 의 것이며, 이 도감은 개인이 만든 비공식 자료입니다.`;
 </script>
-<script src="play.js"></script>
+<script src="play.js?v=a4c2d2f1"></script>
 </body>
 </html>
