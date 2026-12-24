@@ -66,6 +66,7 @@ function trip(us,fights,o){
 }
 const battles=c=>c.ev.filter(e=>e.k===30), fightOf=e=>({b:e.b?1:0,p:e.p,e:e.f.map(f=>({...foeU(f),...(e.bh?{bhp:Math.round(e.bh/e.f.length)}:{})})),n:names(e.f),x:sum(e.f,"x")*(e.b?10:1),g:sum(e.f,"g")});
 const lockOf=c=>c.ev.filter(e=>e.k===20&&e.key).map(e=>ITEM[e.key].n), lockTxt=c=>{const a=lockOf(c);return a.length?`<span class="tag w">${esc([...new Set(a)].join(", "))} 필요</span>`:""};
+const RATE=[.028,.055,.08,.13,.22], cardP=f=>1-f.reduce((a,x)=>a*(1-RATE[MON[x.m].r]),1), hoursOf=c=>c.ev.length/6, retryCards=c=>battles(c).reduce((a,e)=>a+cardP(e.f)*e.p/100,0)/hoursOf(c), trainCards=c=>c.w.reduce((a,g)=>a+cardP(g),0)/c.w.length*3;
 const groupsOf=c=>c.w.map(g=>({b:0,e:g.map(foeU),n:names(g),x:sum(g,"x"),g:sum(g,"g")}));
 function simFirst(us,c,N){
   const fs=battles(c).map(fightOf), T=us.map(()=>({out:0,in:0,heal:0})); T.foe=0; const lost=fs.map(()=>0), live=us.map(()=>0), left=us.map(()=>0); let ok=0,turns=0,draw=0;
@@ -124,12 +125,12 @@ const tone=x=>x>=.95?"g":x>=.6?"y":"r", again='<button type="button" class="chip
 const memT=(us,r)=>tbl(["몬스터","살아남음","남은 HP","준 피해","받은 피해","회복"],us.map((u,i)=>[esc(MON[u.m].n),PC(r.live[i]),`${P1(r.left[i])} / ${G.stats(u).hp}`,P1(r.T[i].out),P1(r.T[i].in),r.T[i].heal?P1(r.T[i].heal):"-"]));
 function resFirst(us,c){
   const N=1000,r=simFirst(us,c,N), step=r.fs.map((f,i)=>`<li>${f.b?'<span class="tag r">강적</span>':""}${f.n}${f.p<100?pct(f.p):""} <span class="muted">${r.lost[i]?`여기서 짐 ${PC(r.lost[i])}`:"여기서 지지 않음"}</span></li>`).join("");
-  return blk("결과",`<p class="big ${tone(r.ok)}">성공 ${PC(r.ok)}</p><p>전투 ${r.fs.length}번을 이어서 ${nf(N)}번 돌렸습니다. 한 번에 평균 ${P1(r.turns)}턴이 걸립니다.${r.draw>.005?` 턴 제한으로 끝난 경우가 ${PC(r.draw)} 있습니다.`:""} ${again}</p>${lockOf(c).length?`<p>${lockTxt(c)} 잠긴 문이 있어서 열쇠가 없으면 전투를 이겨도 실패합니다. 성공률은 열쇠가 있을 때의 값입니다.</p>`:""}${memT(us,r)}<p>성공하면 경험치 ${nf(c.fx)}, 골드 약 ${nf(c.fg)}</p>`)+blk("전투 순서",`<ol>${step}</ol>`)+blk("한 판 보기",sample(us,r.fs));
+  return blk("결과",`<p class="big ${tone(r.ok)}">성공 ${PC(r.ok)}</p><p>전투 ${r.fs.length}번을 이어서 ${nf(N)}번 돌렸습니다. 한 번에 평균 ${P1(r.turns)}턴이 걸립니다.${r.draw>.005?` 턴 제한으로 끝난 경우가 ${PC(r.draw)} 있습니다.`:""} ${again}</p>${lockOf(c).length?`<p>${lockTxt(c)} 잠긴 문이 있어서 열쇠가 없으면 전투를 이겨도 실패합니다. 성공률은 열쇠가 있을 때의 값입니다.</p>`:""}${memT(us,r)}<p>성공하면 경험치 ${nf(c.fx)}, 골드 약 ${nf(c.fg)}</p><p class="fine">이미 깬 곳을 재탐험하면 ${dur(c.ev.length*10)}이 걸립니다. 실패까지 셈하면 시간당 경험치 ${P1(c.fx*r.ok/hoursOf(c))}, 몬스터 카드 약 ${retryCards(c).toFixed(1)}장입니다. 같은 곳은 하루에 한 번입니다.</p>`)+blk("전투 순서",`<ol>${step}</ol>`)+blk("한 판 보기",sample(us,r.fs));
 }
 function resTrain(us,c){
   const r=simTrain(us,c,400), bi=r.H.reduce((b,h,i)=>r.ex[i]/h>r.ex[b]/r.H[b]?i:b,0);
   const w=r.gs.map((g,i)=>[g.n,r.lost[i]]).sort((a,b)=>b[1]-a[1]);
-  return blk("결과",`<p>${nf(r.N)}번 돌린 결과입니다. 수련 중에는 HP 와 MP 가 저절로 차지 않아서 길게 보낼수록 위험해집니다. ${again}</p>${tbl(["보내는 시간","무사히 끝남","경험치 기대값","골드 기대값","시간당 경험치"],r.H.map((h,i)=>[h+"시간",`<span class="tag ${tone(r.ok[i])}">${PC(r.ok[i])}</span>`,nf(Math.round(r.ex[i])),nf(Math.round(r.go[i])),P1(r.ex[i]/h)]),bi)}<p>경험치만 보면 <b>${r.H[bi]}시간</b>씩 보내는 것이 가장 낫습니다.</p><p class="fine">기대값은 도중에 전멸하면 보상을 받지 못하는 것으로 셈했습니다.</p>`)+blk("만나는 적과 질 확률",`<ul>${w.map(([n,x])=>`<li>${n} <span class="muted">${x?`이 전투에서 짐 ${PC(x)}`:"지지 않음"}</span></li>`).join("")}</ul>`)+blk("한 판 보기",sample(us,[r.gs[Math.floor(Math.random()*r.gs.length)]]));
+  return blk("결과",`<p>${nf(r.N)}번 돌린 결과입니다. 수련 중에는 HP 와 MP 가 저절로 차지 않아서 길게 보낼수록 위험해집니다. ${again}</p>${tbl(["보내는 시간","무사히 끝남","경험치 기대값","골드 기대값","시간당 경험치"],r.H.map((h,i)=>[h+"시간",`<span class="tag ${tone(r.ok[i])}">${PC(r.ok[i])}</span>`,nf(Math.round(r.ex[i])),nf(Math.round(r.go[i])),P1(r.ex[i]/h)]),bi)}<p>경험치만 보면 <b>${r.H[bi]}시간</b>씩 보내는 것이 가장 낫습니다. 몬스터 카드는 무사할 때 시간당 약 ${trainCards(c).toFixed(1)}장입니다.</p><p class="fine">기대값은 도중에 전멸하면 보상을 받지 못하는 것으로 셈했습니다.</p>`)+blk("만나는 적과 질 확률",`<ul>${w.map(([n,x])=>`<li>${n} <span class="muted">${x?`이 전투에서 짐 ${PC(x)}`:"지지 않음"}</span></li>`).join("")}</ul>`)+blk("한 판 보기",sample(us,[r.gs[Math.floor(Math.random()*r.gs.length)]]));
 }
 function resGuild(us,g){
   const N=1000,T=us.map(()=>({out:0,in:0,heal:0}));T.foe=0;const live=us.map(()=>0),left=us.map(()=>0),f=[{tl:5,b:1,e:g.e.map(foeU)}];let mn=1e9,mx=0;
@@ -150,14 +151,20 @@ function logTxt(L,us,es){
 
 /* ── 내 세이브 ── */
 const upBox=()=>`<div class="up" id="up"><p><b>세이브 파일을 고르거나 여기로 끌어다 놓으세요.</b></p><p class="fine">휴대폰의 <code>Android/data/com.TownSoft.LostWorld2/files</code> 폴더를 묶은 zip 이나 tar, 또는 그 안의 .data 파일들을 받습니다.</p>
-  <p><label class="btn">파일 고르기<input type="file" id="f1" multiple></label> <label class="btn alt" id="fdl">폴더 고르기<input type="file" id="f2" webkitdirectory multiple></label></p><p class="fine">이 브라우저 안에서만 읽고 어디에도 보내지 않습니다. 이용자 번호와 길드, 채팅 정보는 읽지 않습니다.</p><p id="um" role="status"></p></div>`;
+  <p><label class="btn">파일 고르기<input type="file" id="f1" multiple></label> <label class="btn alt" id="fdl">폴더 고르기<input type="file" id="f2" webkitdirectory multiple></label></p><p class="fine">파일은 이 브라우저 안에서 읽습니다. 구글로 로그인했을 때만 읽은 내용을 내 계정에 저장합니다. 이용자 번호와 길드, 채팅 정보는 읽지 않습니다.</p><p id="um" role="status"></p></div>`;
+/* 구글 계정: 나중에 읽은 세이브가 이긴다 */
+const CL={t:"",bad:0}, cTell=(t,bad)=>{CL.t=t;CL.bad=bad?1:0;const e=$("#cm");if(e){e.textContent=t;e.className=bad?"warn":"fine"}};
+const cErr=e=>e instanceof TypeError?"인터넷 연결을 확인해 주세요":e.message;
+async function cPush(){ if(!SAVE.d) return; cTell("구글 계정에 저장하는 중입니다"); try{await LW2Cloud.put(SAVE.d);cTell("구글 계정에 저장했습니다")}catch(e){cTell(cErr(e),1);if(!LW2Cloud.signedIn()&&location.hash.startsWith("#save"))save()} }
+async function cPull(){ cTell("구글 계정에서 불러오는 중입니다"); try{ const r=await LW2Cloud.get(); if(r&&r.mon&&(!SAVE.d||r.at>SAVE.d.at)){SAVE.d=r;LW2Save.store(r);CL.t="구글 계정의 세이브를 불러왔습니다";CL.bad=0;const t=location.hash.slice(1).split("/")[0];if(t==="save")save();else if(t==="sim"||t==="calc")V[t]()} else if(SAVE.d&&(!r||r.at<SAVE.d.at)) await cPush(); else cTell(r?"구글 계정과 같은 세이브입니다":"구글 계정에 저장된 세이브가 아직 없습니다"); }catch(e){cTell(cErr(e),1);if(!LW2Cloud.signedIn()&&location.hash.startsWith("#save"))save()} }
+const cloudBox=()=>LW2Cloud.can?blk("구글 계정",LW2Cloud.signedIn()?`<p>${esc(LW2Cloud.email())} <span class="muted">에 저장됩니다. 다른 기기에서 로그인하면 같은 세이브가 보입니다.</span></p><p><button type="button" class="chip" data-act="gpull">지금 맞추기</button> <button type="button" class="chip" data-act="gout">로그아웃</button> <span class="fine">로그아웃하면 이 기기의 세이브는 지워지고 계정에는 남습니다.</span></p><p id="cm" role="status" class="${CL.bad?"warn":"fine"}">${esc(CL.t)}</p>`:`<p>로그인하면 세이브를 계정에 저장해 다른 기기에서도 볼 수 있습니다.</p><p><button type="button" class="btn" data-act="gin">구글로 로그인</button></p><p id="cm" role="status" class="${CL.bad?"warn":"fine"}">${esc(CL.t)}</p>`):blk("구글 계정",'<p class="fine">파일로 연 도감에서는 로그인할 수 없습니다. <a class="j" href="https://sryanius.github.io/lw2-codex/#save">온라인 도감</a>에서 로그인해 주세요.</p>');
 function bindUp(){
-  const go=async fs=>{const say=t=>{$("#um").textContent=t};if(!fs.length)return;say("읽는 중입니다");try{SAVE.d=await LW2Save.read(fs,say);save()}catch(e){$("#um").innerHTML=`<span class="warn">${esc(e.message)}</span>`}};
+  const go=async fs=>{const say=t=>{$("#um").textContent=t};if(!fs.length)return;say("읽는 중입니다");try{SAVE.d=await LW2Save.read(fs,say);save();if(LW2Cloud.signedIn())cPush()}catch(e){$("#um").innerHTML=`<span class="warn">${esc(e.message)}</span>`}};
   $("#f1").onchange=e=>go([...e.target.files]); $("#f2").onchange=e=>go([...e.target.files]); if(!("webkitdirectory" in document.createElement("input"))||matchMedia("(pointer:coarse)").matches) $("#fdl").hidden=true;
   const u=$("#up"); u.ondragover=e=>{e.preventDefault();u.classList.add("on")}; u.ondragleave=()=>u.classList.remove("on"); u.ondrop=e=>{e.preventDefault();u.classList.remove("on");go([...e.dataTransfer.files])};
 }
 function save(){
-  const S=SAVE.d; if(!S){ $("#out").innerHTML=`<p class="lede" style="margin-top:16px">세이브를 읽으면 가진 몬스터의 실제 능력치와 지금 파티로 이길 수 있는 지역을 보여 줍니다. 계산기와 시뮬에서도 바로 불러올 수 있습니다.</p>${upBox()}`; bindUp(); return; }
+  const S=SAVE.d; if(!S){ $("#out").innerHTML=`<p class="lede" style="margin-top:16px">세이브를 읽으면 가진 몬스터의 실제 능력치와 지금 파티로 이길 수 있는 지역을 보여 줍니다. 계산기와 시뮬에서도 바로 불러올 수 있습니다.</p>${upBox()}${cloudBox()}`; bindUp(); return; }
   const my=mine(), us=my.map(saveUnit), own=new Set(my.map(x=>x.m)), caves=S.map.flatMap(m=>m.caves).filter(c=>CAVE[c[0]]), clr=caves.filter(c=>c[1]).map(c=>CAVE[c[0]]), todo=caves.filter(c=>!c[1]).map(c=>CAVE[c[0]]);
   const worn=new Set(my.flatMap(x=>x.eq.map(e=>e[1]))), free=Object.entries(S.card).filter(([i,c])=>!worn.has(i)&&(c.t==="w"?WEP:ARM)[c.id]).map(x=>x[1]);
   const up=x=>{const m=MON[x.m],g=D.grow[m.gr+"_"+m.r];return x.l>=m.mx?null:[g.need[x.l],g.gold[x.l-1]]};
@@ -167,15 +174,15 @@ function save(){
    ${blk("건물",S.bld.filter(b=>BLD[b.id]).map(b=>`${lB(b.id)} <span class="muted">Lv ${b.l}${b.up?" (레벨업 중)":""}</span>`).join(", "))}
    ${blk("안 쓰는 장비",free.length?`<p>${free.map(c=>linkOf(c.t,c.id)+(c.en.length?` <span class="fine">${enTxt(Object.fromEntries(c.en))}</span>`:"")).join(", ")}</p>`:"")}
    ${blk("지역",fold(`발견했지만 아직 클리어하지 않은 곳 ${todo.length}곳`,`<ul>${todo.sort((a,b)=>a.lv-b.lv).map(c=>`<li>${lC(c.id)} <span class="muted">Lv ${c.lv}</span> ${rewards(c)}</li>`).join("")}</ul>`)+fold(`클리어한 곳 ${clr.length}곳`,`<p>${clr.sort((a,b)=>a.lv-b.lv).map(c=>`${lC(c.id)} <span class="muted">Lv ${c.lv}</span>`).join(", ")}</p>`))}
-   ${blk("세이브 바꾸기",`<p class="fine">${new Date(S.at).toLocaleString("ko-KR")} 에 읽은 내용이며 이 브라우저에만 남아 있습니다.${S.bad?` 읽지 못한 파일이 ${S.bad}개 있습니다.`:""} <button type="button" class="chip" data-act="wipe">지우기</button></p>${upBox()}`)}`;
+   ${cloudBox()}${blk("세이브 바꾸기",`<p class="fine">${new Date(S.at).toLocaleString("ko-KR")} 에 읽은 내용이며 ${LW2Cloud.signedIn()?"이 브라우저와 구글 계정에":"이 브라우저에만"} 남아 있습니다.${S.bad?` 읽지 못한 파일이 ${S.bad}개 있습니다.`:""} <button type="button" class="chip" data-act="wipe">${LW2Cloud.signedIn()?"이 기기와 계정에서 지우기":"지우기"}</button></p>${upBox()}`)}`;
   bindUp();
 }
 function scan(i){
   const box=$("#sc"+i), us=partyOf(SAVE.d.party[i]), cs=SAVE.d.map.flatMap(m=>m.caves).filter(c=>CAVE[c[0]]); box.innerHTML='<p class="muted">계산하는 중입니다…</p>';
-  const A=cs.filter(c=>!c[1]&&battles(CAVE[c[0]]).length).map(c=>CAVE[c[0]]).sort((a,b)=>a.lv-b.lv), B=cs.filter(c=>c[1]&&CAVE[c[0]].w.length).map(c=>CAVE[c[0]]), ra=[],rb=[]; let k=0;
-  const tick=()=>{ if(!document.contains(box)) return; const t=performance.now(); while(performance.now()-t<40&&k<A.length+B.length){ if(k<A.length) ra.push([A[k],simFirst(us,A[k],200).ok]); else {const c=B[k-A.length],r=simTrain(us,c,60,2),j=r.H.indexOf(2);rb.push([c,r.ok[j],r.ex[j]/2])} k++ }
+  const A=cs.filter(c=>!c[1]&&battles(CAVE[c[0]]).length).map(c=>CAVE[c[0]]).sort((a,b)=>a.lv-b.lv), B=cs.filter(c=>c[1]&&CAVE[c[0]].w.length).map(c=>CAVE[c[0]]), ra=[],rb=[],rc=[]; let k=0;
+  const tick=()=>{ if(!document.contains(box)) return; const t=performance.now(); while(performance.now()-t<40&&k<A.length+B.length){ if(k<A.length) ra.push([A[k],simFirst(us,A[k],200).ok]); else {const c=B[k-A.length],r=simTrain(us,c,60,2),j=r.H.indexOf(2);rb.push([c,r.ok[j],r.ex[j]/2]);if(battles(c).length){const q=simFirst(us,c,60);rc.push([c,q.ok,c.fx*q.ok/hoursOf(c)])}} k++ }
     if(k<A.length+B.length){box.innerHTML=`<p class="muted">계산하는 중입니다… ${k} / ${A.length+B.length}</p>`;return setTimeout(tick,0)}
-    rb.sort((x,y)=>y[2]-x[2]); box.innerHTML=(ra.length?`<p style="margin-top:10px"><b>아직 클리어하지 않은 곳의 성공률</b></p>`+tbl(["지역","Lv","성공","보상"],ra.sort((x,y)=>y[1]-x[1]||x[0].lv-y[0].lv).map(([c,x])=>[`<a class="j" href="#sim/${c.id}" data-first="${i}">${esc(c.n)}</a>`,c.lv,`<span class="tag ${tone(x)}">${PC(x)}</span>`,lockTxt(c)+rewards(c)||"-"])):"")+(rb.length?`<p style="margin-top:10px"><b>2시간 수련으로 경험치가 많은 곳</b></p>`+tbl(["지역","Lv","무사히 끝남","시간당 경험치"],rb.slice(0,8).map(([c,x,e])=>[`<a class="j" href="#sim/${c.id}" data-train="${i}">${esc(c.n)}</a>`,c.lv,`<span class="tag ${tone(x)}">${PC(x)}</span>`,P1(e)])):"")+'<p class="fine">한 곳에 200번(수련은 60번)씩 돌린 어림값입니다. 이름을 누르면 시뮬에서 자세히 돌립니다.</p>'; };
+    rb.sort((x,y)=>y[2]-x[2]); rc.sort((x,y)=>y[2]-x[2]); box.innerHTML=(ra.length?`<p style="margin-top:10px"><b>아직 클리어하지 않은 곳의 성공률</b></p>`+tbl(["지역","Lv","성공","보상"],ra.sort((x,y)=>y[1]-x[1]||x[0].lv-y[0].lv).map(([c,x])=>[`<a class="j" href="#sim/${c.id}" data-first="${i}">${esc(c.n)}</a>`,c.lv,`<span class="tag ${tone(x)}">${PC(x)}</span>`,lockTxt(c)+rewards(c)||"-"])):"")+(rc.length?`<p style="margin-top:10px"><b>재탐험으로 경험치가 많은 곳</b> <span class="fine">(같은 곳은 하루에 한 번)</span></p>`+tbl(["지역","Lv","걸리는 시간","성공","시간당 경험치"],rc.slice(0,8).map(([c,x,e])=>[`<a class="j" href="#sim/${c.id}" data-first="${i}">${esc(c.n)}</a>`,c.lv,dur(c.ev.length*10),`<span class="tag ${tone(x)}">${PC(x)}</span>`,P1(e)])):"")+(rb.length?`<p style="margin-top:10px"><b>2시간 수련으로 경험치가 많은 곳</b></p>`+tbl(["지역","Lv","무사히 끝남","시간당 경험치"],rb.slice(0,8).map(([c,x,e])=>[`<a class="j" href="#sim/${c.id}" data-train="${i}">${esc(c.n)}</a>`,c.lv,`<span class="tag ${tone(x)}">${PC(x)}</span>`,P1(e)])):"")+'<p class="fine">한 곳에 200번(수련은 60번)씩 돌린 어림값입니다. 이름을 누르면 시뮬에서 자세히 돌립니다.</p>'; };
   setTimeout(tick,20);
 }
 
@@ -190,7 +197,11 @@ document.addEventListener("click",e=>{
   if(a==="party"){setParty(+i);redraw()} if(a==="md"){PL.sim.md=i;redraw()} if(a==="again") redraw();
   if(a==="tosim"){setParty(+i);keep();location.hash="#sim"} if(a==="scan") scan(+i);
   if(a==="tocalc"){PL.calc={...(PL.calc||{}),me:saveUnit(SAVE.d.mon.find(x=>x.id===i)),to:0};keep();location.hash="#calc"}
-  if(a==="wipe"){LW2Save.clear();SAVE.d=null;save();scrollTo(0,0)}
+  if(a==="wipe"){const done=()=>{LW2Save.clear();SAVE.d=null;save();scrollTo(0,0)};if(!LW2Cloud.signedIn())done();else if(confirm("이 기기와 구글 계정에 저장된 세이브를 모두 지울까요?"))LW2Cloud.del().then(()=>{CL.t="계정의 세이브를 지웠습니다";CL.bad=0;done()},e=>cTell(cErr(e),1))}
+  if(a==="gin"){cTell("구글로 이동합니다");LW2Cloud.signIn()} if(a==="gpull")cPull();
+  if(a==="gout"){LW2Cloud.signOut();LW2Save.clear();SAVE.d=null;for(const k in PL)delete PL[k];try{localStorage.removeItem(KEYP)}catch(e){}CL.t="로그아웃했습니다";CL.bad=0;save();scrollTo(0,0)}
 });
 TABS.splice(1,0,["save","내 세이브"],["calc","계산기"],["sim","시뮬"]); V.save=save; V.calc=calc; V.sim=sim;
+const BACK=LW2Cloud.can&&/[?&](code|error)=/.test(location.search); if(BACK) CL.t="로그인을 마무리하는 중입니다";
+(BACK?LW2Cloud.complete():Promise.resolve(null)).then(r=>{ if(r){if(r.ok&&r.other){LW2Save.clear();SAVE.d=null} CL.t=r.ok?"":r.error;CL.bad=r.ok?0:1;save()} if(LW2Cloud.can&&LW2Cloud.signedIn()&&(!r||r.ok)) cPull() });
 go();

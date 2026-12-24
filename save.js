@@ -1,4 +1,4 @@
-/* 세이브를 브라우저 안에서만 읽는다. 네트워크로 보내는 코드는 없다.
+/* 세이브를 브라우저 안에서 읽는다. 이 파일에는 네트워크로 보내는 코드가 없다(구글 계정 저장은 cloud.js).
    파일 = [1]표식 길이 [n]표식 [4]판 [4]평문 길이 [16]IV [32]salt [16]MD5 [..]AES-256-CBC, 열쇠 = PBKDF2-SHA1 50회. 평문은 .NET BinaryFormatter */
 (function (root) {
 "use strict";
@@ -87,8 +87,8 @@ async function read(files, say) {
   let n = 0; for (const [nm, b] of q) { try { if (pick(await decrypt(b), nm.split("/").pop().replace(/\.data$/i, ""), S)) n++; } catch (e) { bad.push([nm, e.message]); } if (n % 20 === 0) say(`${n} / ${q.length}`); }
   if (!Object.keys(S.mon).length) throw new Error(bad.length ? `몬스터 정보를 읽지 못했습니다 (${bad[0][1]})` : "고른 파일에 LostWorld2 의 세이브(.data)가 없습니다");
   const out = { at: Date.now(), n, bad: bad.length, mon: Object.values(S.mon), card: S.card, party: Object.values(S.party).sort((a, b) => a.k - b.k), bld: Object.values(S.bld), job: Object.values(S.job), map: Object.values(S.map) };
-  try { localStorage.setItem(KEY, JSON.stringify(out)); } catch (e) { } return out;
+  api.store(out); return out;
 }
-const api = { read, decrypt, pick, unzip, untar, want, load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }, clear() { try { localStorage.removeItem(KEY); } catch (e) { } } };
+const api = { read, store(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }, decrypt, pick, unzip, untar, want, load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }, clear() { try { localStorage.removeItem(KEY); } catch (e) { } } };
 if (typeof module !== "undefined") module.exports = api; else root.LW2Save = api;
 })(typeof window !== "undefined" ? window : globalThis);
