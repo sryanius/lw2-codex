@@ -185,7 +185,7 @@ function save(){
    <h2>몬스터<small>${my.length}마리</small></h2><div class="list">${my.map((x,i)=>{const u=us[i],s=G.stats(u),n=up(x),m=MON[x.m];return `<div class="item"><details class="mb plain"><summary>${pic(m.i)}<span class="nm"><b>${rk(m.r)}${esc(m.n)} Lv ${x.l}</b><span class="sub">${uLine(u)}</span><span class="sub num">HP ${s.hp}${s.mp?" · MP "+s.mp:""} · ATK ${s.atk} · DEF ${s.def}${s.mag?" · MAG "+s.mag:""}${s.heal?" · HEAL "+s.heal:""} · RES ${s.res} · SPD ${s.spd}</span><span class="sub">${n?`다음 레벨 카드 ${x.own} / ${n[0]}장${x.own>=n[0]?` <span class="tag g">카드 충분, ${nf(n[1])} 골드</span>`:""}`:"최대 레벨"}</span></span></summary><div class="in">${statBox(u)}<dl class="dgrid">${cell("장비",u.c.map(c=>linkOf(c[0],c[1])+(c[2]?` <span class="fine">${enTxt(c[2])}</span>`:"")).join("<br>")||"없음",1)}${cell("직업",x.jobs.filter(j=>JOB[j[0]]).map(j=>`${lJ(j[0])} Lv ${j[1]}${j[1]<20?` <span class="fine">경험치 ${nf(j[2])} / ${nf(JOB[j[0]].ex[j[1]-1])}</span>`:""}`).join("<br>"),1)}${cell("모은 카드",x.got+"장")}</dl><p><a class="j" href="#mon/${m.id}">도감에서 보기</a> · <button type="button" class="chip" data-act="tocalc" data-i="${x.id}">계산기로</button></p></div></details></div>`}).join("")}</div>
    ${blk("건물",S.bld.filter(b=>BLD[b.id]).map(b=>`${lB(b.id)} <span class="muted">Lv ${b.l}${b.up?" (레벨업 중)":""}</span>`).join(", "))}
    ${blk("안 쓰는 장비",free.length?`<p>${free.map(c=>linkOf(c.t,c.id)+(c.en.length?` <span class="fine">${enTxt(Object.fromEntries(c.en))}</span>`:"")).join(", ")}</p>`:"")}
-   ${blk("지역",fold(`발견했지만 아직 클리어하지 않은 곳 ${todo.length}곳`,`<ul>${todo.sort((a,b)=>a.lv-b.lv).map(c=>`<li>${lC(c.id)} <span class="muted">Lv ${c.lv}</span> ${rewards(c)}</li>`).join("")}</ul>`)+(clr.length?fold(`클리어한 곳 ${clr.length}곳: 수련을 몇 시간까지 보낼 만한지`,trTable(clr.sort((a,b)=>a.lv-b.lv))):""))}
+   ${blk("지역",(todo.length?fold(`발견했지만 아직 클리어하지 않은 곳 ${todo.length}곳: 파티별 성공률`,frTable(todo.sort((a,b)=>a.lv-b.lv))):"")+(clr.length?fold(`클리어한 곳 ${clr.length}곳: 수련을 몇 시간까지 보낼 만한지`,trTable(clr.sort((a,b)=>a.lv-b.lv))):""))}
    ${cloudBox()}${blk("세이브 바꾸기",`<p class="fine">${new Date(S.at).toLocaleString("ko-KR")} 에 읽은 내용이며 ${LW2Cloud.signedIn()?"이 브라우저와 구글 계정에":"이 브라우저에만"} 남아 있습니다.${S.bad?` 읽지 못한 파일이 ${S.bad}개 있습니다.`:""} <button type="button" class="chip" data-act="wipe">${LW2Cloud.signedIn()?"이 기기와 계정에서 지우기":"지우기"}</button></p>${upBox()}${fold("휴대폰에서 세이브 꺼내는 법 (adb)",howTo())}`)}`;
   bindUp();
 }
@@ -238,7 +238,7 @@ function planOut(){
 }
 
 /* ── 지역마다 내 파티로 수련을 몇 시간까지 보낼 만한지 ── */
-const TRN={key:"",m:{},no:0}, trOk=(id,p,N)=>{const k=planKey();if(TRN.key!==k){TRN.key=k;TRN.m={}} const q=id+"."+p,o=TRN.m[q];return o&&o.N>=N?o:TRN.m[q]={N,ok:simTrain(planUs(p),CAVE[id],N,H12).ok}};
+const TRN={key:"",m:{},f:{},no:0}, trOk=(id,p,N)=>{const k=planKey();if(TRN.key!==k){TRN.key=k;TRN.m={};TRN.f={}} const q=id+"."+p,o=TRN.m[q];return o&&o.N>=N?o:TRN.m[q]={N,ok:simTrain(planUs(p),CAVE[id],N,H12).ok}};
 /* 지역 상세: 자리를 먼저 그리고 나서 채운다 */
 function caveMine(c){
   if(!SAVE.d||!SAVE.d.party) return ""; planInit(); if(!PL.plan.some((_,p)=>planUs(p).length)) return "";
@@ -247,31 +247,34 @@ function caveMine(c){
     const cl=knownCaves().find(x=>x[0]===c.id); box.innerHTML=out.join("")+`<p class="fine">수련 시간은 90% 넘게 무사한 시간입니다. ${cl&&cl[1]?"":"수련은 이 지역을 깬 뒤에 보낼 수 있습니다. "}구성은 <a class="j" href="#save">내 세이브</a>의 「파티 짜기와 추천」에서 바꿀 수 있습니다.</p>`; }; next(); },20);
   return blk("내 파티로 갈 만한지",`<div data-mine="${c.id}"><p class="muted">계산하는 중입니다</p></div>`);
 }
-/* 내 세이브의 클리어한 곳: 펼칠 때 계산한다 */
+const frOk=(id,p)=>{const k=planKey();if(TRN.key!==k){TRN.key=k;TRN.m={};TRN.f={}} const q=id+"."+p;return TRN.f[q]??(TRN.f[q]=simFirst(planUs(p),CAVE[id],200).ok)};
+/* 내 세이브의 지역 목록: 펼칠 때 계산한다 */
+const frTable=todo=>{planInit();const ps=PL.plan.map((_,p)=>p).filter(p=>planUs(p).length);return `<p class="fine">파티마다 모험에 성공할 확률입니다. 구성은 위의 「파티 짜기와 추천」에서 바꿀 수 있고, 장비는 세이브에 끼워 둔 것으로 계산합니다.</p>`+tbl(["지역",...ps.map(p=>"파티 "+(p+1))],todo.map(c=>[`${lC(c.id)} <span class="muted">Lv ${c.lv}</span>${lockTxt(c)||rewards(c)?`<br>${lockTxt(c)} ${rewards(c)}`:""}`,...ps.map(p=>battles(c).length?`<span data-fr="${c.id}.${p}" class="muted">…</span>`:'<span class="muted">전투 없음</span>')]))};
 const trTable=clr=>{planInit();const ps=PL.plan.map((_,p)=>p).filter(p=>planUs(p).length);return `<p class="fine">파티마다 수련을 90% 넘게 무사히 마치는 시간입니다. 12시간까지 계산합니다. 지역 이름을 누르면 자세한 성공률이 나옵니다.</p>`+tbl(["지역",...ps.map(p=>"파티 "+(p+1))],clr.map(c=>[`${lC(c.id)} <span class="muted">Lv ${c.lv}</span>`,...ps.map(p=>c.w.length?`<span data-tr="${c.id}.${p}" class="muted">…</span>`:'<span class="muted">수련 없음</span>')]))};
 function trFill(){
-  const no=++TRN.no, L=[...document.querySelectorAll("details[open] [data-tr]")]; L.forEach(e=>{e.textContent="…";e.className="muted"}); let k=0;
-  const tick=()=>{ const t=performance.now(); while(k<L.length&&performance.now()-t<40){ const e=L[k++]; if(no!==TRN.no||!document.contains(e)) return; const [id,p]=e.dataset.tr.split("."), h=safeH(trOk(id,+p,120).ok,12); e.textContent=h?h+"시간":"위험"; e.className=h>=6?"tag g":h>=2?"tag y":h?"tag r":"muted"; } if(k<L.length) setTimeout(tick,0) }; setTimeout(tick,20);
+  const no=++TRN.no, L=[...document.querySelectorAll("details[open] [data-tr],details[open] [data-fr]")]; L.forEach(e=>{e.textContent="…";e.className="muted"}); let k=0;
+  const tick=()=>{ const t=performance.now(); while(k<L.length&&performance.now()-t<40){ const e=L[k++]; if(no!==TRN.no||!document.contains(e)) return; if(e.dataset.fr){const [id,p]=e.dataset.fr.split("."),x=frOk(id,+p);e.textContent=PC(x);e.className="tag "+tone(x);continue} const [id,p]=e.dataset.tr.split("."), h=safeH(trOk(id,+p,120).ok,12); e.textContent=h?h+"시간":"위험"; e.className=h>=6?"tag g":h>=2?"tag y":h?"tag r":"muted"; } if(k<L.length) setTimeout(tick,0) }; setTimeout(tick,20);
 }
-document.addEventListener("toggle",e=>{if(e.target.open&&e.target.querySelector&&e.target.querySelector("[data-tr]"))trFill()},true);
+document.addEventListener("toggle",e=>{if(e.target.open&&e.target.querySelector&&e.target.querySelector("[data-tr],[data-fr]"))trFill()},true);
 
 /* ── 장비 맞추기 ── */
 const FIT={key:"",r:null,no:0}, fitKey=p=>JSON.stringify([PL.planAt,p,PL.plan[p],PL.ft||"",(PL.ft||"")[0]==="t"?PL.cap:0,!!PL.fal]);
-const knownCaves=()=>SAVE.d.map.flatMap(m=>m.caves).filter(c=>CAVE[c[0]]), fitGoal=(id,md)=>{const c=CAVE[id];return {c,md,fs:md==="t"?{gs:groupsOf(c),h:PL.cap}:battles(c).map(fightOf)}};
+const knownCaves=()=>SAVE.d.map.flatMap(m=>m.caves).filter(c=>CAVE[c[0]]), fitGoal=(id,md)=>{const c=CAVE[id];return {c,md,fs:md==="t"?{gs:groupsOf(c),h:PL.cap,id}:battles(c).map(fightOf)}};
 function fitBox(){
   const a=knownCaves().map(c=>[CAVE[c[0]],c[1]]).sort((x,y)=>x[0].lv-y[0].lv), g=(lb,md,l)=>l.length?`<optgroup label="${lb}">${l.map(([c])=>opt(md+":"+c.id,`${c.n} Lv ${c.lv}`,PL.ft===md+":"+c.id)).join("")}</optgroup>`:"", r=FIT.r;
-  return `<h4>장비 맞추기</h4><p class="fine">가진 장비와 배운 마법을 한 장씩 바꿔 보며 성공률이 가장 오르는 조합을 찾습니다. 상점에서 사면 더 좋아지는 것도 따로 알려 줍니다.</p>
-   <div class="fd wide"><span>어디에 맞출지</span><select id="ft-to">${opt("","알아서 고르기 (다음에 깰 만한 곳)",!PL.ft)}${g("아직 못 깬 곳","f",a.filter(x=>!x[1]&&battles(x[0]).length))}${g("깬 곳 다시 탐험","f",a.filter(x=>x[1]&&battles(x[0]).length))}${g("깬 곳 수련 (위에서 고른 시간)","t",a.filter(x=>x[1]&&x[0].w.length))}</select></div>
+  return `<h4>장비 맞추기</h4><p class="fine">가진 장비와 배운 마법을 바꿔 보며 성공률이 오르는 조합을 찾습니다. 상점에서는 방패와 투구처럼 함께 사야 좋아지는 것까지 따져서, 효과가 비슷하면 싼 쪽을 골라 줍니다. 20초쯤 걸리고 휴대폰에서는 더 걸립니다.</p>
+   <div class="fd wide"><span>어디에 맞출지</span><select id="ft-to">${opt("","다음에 깰 만한 곳 (알아서 고르기)",!PL.ft)}${opt("t:auto","카드가 잘 나오는 수련 (위에서 고른 시간)",PL.ft==="t:auto")}${g("아직 못 깬 곳","f",a.filter(x=>!x[1]&&battles(x[0]).length))}${g("깬 곳 다시 탐험","f",a.filter(x=>x[1]&&battles(x[0]).length))}${g("깬 곳 수련 (위에서 고른 시간)","t",a.filter(x=>x[1]&&x[0].w.length))}</select></div>
    <p><label class="fine"><input type="checkbox" id="ft-all"${PL.fal?" checked":""}> 다른 몬스터가 끼고 있는 장비도 쓰기</label></p>
    <p>${PL.plan.map((_,p)=>planUs(p).length?`<button type="button" class="btn" data-act="fit" data-i="${p}">파티 ${p+1} 맞추기</button> `:"").join("")}</p><div id="fto" aria-live="polite">${r&&PL.plan[r.p]&&FIT.key===fitKey(r.p)?fitOut():""}</div>`;
 }
 function* fitRun(p){
   const S=SAVE.d, F=LW2Fit, st=F.start(S,PL.plan[p].filter(Boolean),PL.fal), kc=knownCaves(), [md,id]=(PL.ft||"").split(":"); let P;
-  yield "맞출 지역을 고르는 중입니다"; if(id) P=[fitGoal(id,md)]; else { const pool=k=>kc.filter(c=>!!c[1]===k&&battles(CAVE[c[0]]).length).map(c=>fitGoal(c[0],"f")); P=F.aim(st.us,pool(false)); if(!P.length) P=F.aim(st.us,pool(true)); }
-  if(!P.length) return {p,none:1}; const fs=P.map(x=>x.fs), weak=new Set(P.flatMap(x=>x.md==="t"?x.fs.gs:x.fs).flatMap(f=>f.e).flatMap(u=>MON[u.m].wk)), bar=(t,q)=>`${t} ${Math.round(100*(1-Math.pow(.6,q.round+q.at)))}%`, final=function*(us){const o=[];for(const f of fs)if(f.gs){const h=H12.map(()=>0);for(let i=0;i<8;i++){simTrain(us,P[0].c,50,H12).ok.forEach((v,j)=>h[j]+=v/8);yield "결과를 확인하는 중입니다"}o.push(safeH(h,f.h))}else o.push((yield* F.deep(us,[f],1000,"결과를 확인하는 중입니다")).ok[0]);return o};
-  const own={...st,bag:F.trim(st.bag,weak)}; let g=F.climb(own,fs,{rounds:8,gain:.015}), q; while(!(q=g.next()).done) yield bar("가진 장비를 바꿔 보는 중입니다",q.value); const a=q.value;
+  yield "맞출 지역을 고르는 중입니다"; if(id==="auto"){ const q=[]; for(const c of kc.filter(c=>c[1]).map(c=>CAVE[c[0]]).filter(c=>c.w.length)){ const ok=simTrain(st.us,c,30,H12).ok; if(ok[0]>=.4&&ok[PL.cap-1]<.9) q.push([Object.values(drops(c)).reduce((a,b)=>a+b,0),c.id]); yield "맞출 지역을 고르는 중입니다" } P=q.sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>fitGoal(x[1],"t")); }
+  else if(id) P=[fitGoal(id,md)]; else { const pool=k=>kc.filter(c=>!!c[1]===k&&battles(CAVE[c[0]]).length).map(c=>fitGoal(c[0],"f")); P=F.aim(st.us,pool(false)); if(!P.length) P=F.aim(st.us,pool(true)); }
+  if(!P.length) return {p,none:1}; const fs=P.map(x=>x.fs), weak=new Set(P.flatMap(x=>x.md==="t"?x.fs.gs:x.fs).flatMap(f=>f.e).flatMap(u=>MON[u.m].wk)), bar=(t,q)=>`${t} ${Math.round(100*(1-Math.pow(.6,q.round+q.at)))}%`, final=function*(us){const o=[];for(const f of fs)if(f.gs){const h=H12.map(()=>0);for(let i=0;i<8;i++){simTrain(us,CAVE[f.id],50,H12).ok.forEach((v,j)=>h[j]+=v/8);yield "결과를 확인하는 중입니다"}o.push(safeH(h,f.h))}else o.push((yield* F.deep(us,[f],1000,"결과를 확인하는 중입니다")).ok[0]);return o};
+  const own={...st,bag:F.trim(st.bag,weak)}; let g=F.climb(own,fs,{rounds:8,gain:.015}), q; while(!(q=g.next()).done) yield bar("가진 장비를 바꿔 보는 중입니다",q.value); const a=q.value; if(a.log.length){ g=F.tidy(a.st,fs,st.us); while(!(q=g.next()).done) yield "꼭 필요한 것만 남기는 중입니다"; a.st=q.value.st; if(!F.far(a.st.us,st.us)) a.log.length=0; }
   const lv=k=>S.bld.find(b=>b.id===k)?.l||0, on=(L,t,l)=>L.filter(o=>o.sh.some(s=>s<=l)).map(o=>[t,o.id,undefined,"$"+o.id]), shop=F.trim([...on(D.wep,"w",lv("WeaponShop")),...on(D.arm,"a",lv("ArmorShop"))],weak); let b=null;
-  if(shop.length){ g=F.climb(a.st,fs,{rounds:2,gain:.03,only:shop}); while(!(q=g.next()).done) yield bar("상점의 장비를 견주어 보는 중입니다",q.value); if(q.value.log.length) b=q.value; }
+  if(shop.length){ g=F.shopping(a.st,fs,shop,{max:3,gain:.03}); while(!(q=g.next()).done) yield bar("상점의 장비를 견주어 보는 중입니다",q.value); if(q.value.log.length){ b=q.value; g=F.tidy(b.st,fs,a.st.us); while(!(q=g.next()).done) yield "꼭 필요한 것만 남기는 중입니다"; b.st=q.value.st; if(!F.far(b.st.us,a.st.us)) b=null; } }
   const ch=a.log.length>0, r={p,P:P.map(x=>({id:x.c.id,md:x.md,h:PL.cap})),us:[st.us,a.st.us,b?b.st.us:null],ok:[]}; r.ok[0]=yield* final(st.us); r.ok[1]=ch?yield* final(a.st.us):r.ok[0]; if(b) r.ok[2]=yield* final(b.st.us); return r;
 }
 function fitCalc(p){
@@ -279,18 +282,18 @@ function fitCalc(p){
     if(q.done){FIT.key=key;FIT.r=q.value;box.innerHTML=fitOut()} else {box.innerHTML=`<p class="muted">${q.value}</p>`;setTimeout(tick,0)} }; box.innerHTML='<p class="muted">계산하는 중입니다</p>'; setTimeout(tick,20);
 }
 function fitOut(){
-  const r=FIT.r; if(r.none) return '<p class="muted">갈 수 있는 곳은 모두 90% 넘게 성공합니다. 위에서 지역을 직접 골라 보세요.</p>';
+  const r=FIT.r; if(r.none) return '<p class="muted">맞출 곳을 찾지 못했습니다. 이미 모두 90% 넘게 성공하거나 아직 어려운 곳뿐입니다. 위에서 지역을 직접 골라 보세요.</p>';
   const F=LW2Fit, [u0,u1,u2]=r.us, nm=c=>linkOf(c[0],c[1])+(c[2]?` <span class="fine">${enTxt(c[2])}</span>`:""), tr=r.P[0].md==="t", pc=x=>tr?(x?`<b>${x}시간</b>`:'<span class="muted">1시간도 위험</span>'):`<span class="tag ${tone(x)}">${PC(x)}</span>`, less=(a,b)=>{const q=b.map(F.key);return a.filter(c=>{const i=q.indexOf(F.key(c));if(i<0)return true;q.splice(i,1);return false})};
   /* 앞뒤 구성을 견주어 바뀐 몬스터만 적는다 */
   const diff=(A,B)=>B.map((u,i)=>{ const o=A[i], add=less(u.c,o.c), off=less(o.c,u.c), ord=!add.length&&!off.length&&u.c.map(F.key).join()!==o.c.map(F.key).join(); if(!add.length&&!off.length&&!ord&&u.v===o.v) return "";
     const from=c=>{const k=A.findIndex((x,j)=>j!==i&&x.c.some(q=>q[3]===c[3]&&c[0]!=="k"));return k<0?"":` <span class="fine">(${esc(MON[A[k].m].n)}에게서)</span>`}, w=[off.length&&"빼기: "+off.map(nm).join(", "),add.length&&"끼우기: "+add.map(c=>nm(c)+from(c)).join(", "),ord&&"카드 순서 바꾸기",u.v!==o.v&&(u.v?"전열로 옮기기":"후열로 옮기기")].filter(Boolean);
     return `<div class="step"><b>${esc(MON[u.m].n)}</b><br>${w.join("<br>")}<br><span class="fine">바꾼 뒤 순서: ${u.c.map(c=>esc(nameOf(c[0],c[1]))).join(", ")||"없음"}</span></div>` }).join("");
   const d1=diff(u0,u1), low=Math.max(...(r.ok[2]||r.ok[1]))<(tr?1:.03), buy=u2?u2.flatMap(u=>u.c.filter(c=>String(c[3])[0]==="$"&&!u1.some(x=>x.c.some(q=>q[3]===c[3]))).map(c=>[c,u])):[], cost=buy.reduce((a,[c])=>a+(c[0]==="w"?WEP:ARM)[c[1]].pr,0);
-  return `<h4>파티 ${r.p+1} 결과</h4>${tbl([tr?"수련 (90% 넘게 안전한 시간)":"지역","지금",...(d1?["맞춘 뒤"]:[]),...(u2?["상점에서 사면"]:[])],r.P.map((x,i)=>[`${lC(x.id)} <span class="muted">Lv ${CAVE[x.id].lv}</span> ${x.md==="t"?"":lockTxt(CAVE[x.id])}`,pc(r.ok[0][i]),...(d1?[pc(r.ok[1][i])]:[]),...(u2?[pc(r.ok[2][i])]:[])]))}
-   ${low?'<p class="muted">지금 레벨로는 장비를 바꿔도 이기기 어려운 곳입니다.</p>':""}
+  return `<h4>파티 ${r.p+1} 결과</h4>${tbl([tr?"수련":"지역","지금",...(d1?["맞추면"]:[]),...(u2?["사면"]:[])],r.P.map((x,i)=>[`${lC(x.id)} <span class="muted">Lv ${CAVE[x.id].lv}</span> ${x.md==="t"?"":lockTxt(CAVE[x.id])}`,pc(r.ok[0][i]),...(d1?[pc(r.ok[1][i])]:[]),...(u2?[pc(r.ok[2][i])]:[])]))}
+   ${tr?'<p class="fine">90% 넘게 무사한 시간입니다.</p>':""}${low?'<p class="muted">지금 레벨로는 장비를 바꿔도 이기기 어려운 곳입니다.</p>':""}
    ${d1?`<p><b>가진 장비로 바꿀 것</b></p>${d1}`:"<p>가진 장비로는 지금 조합보다 뚜렷하게 나은 것을 찾지 못했습니다.</p>"}
    ${u2?`<p><b>상점에서 사면 더 좋아지는 것</b> <span class="muted">모두 ${nf(cost)} 골드</span></p><p>${buy.map(([c,u])=>`${nm(c)} <span class="muted">${nf((c[0]==="w"?WEP:ARM)[c[1]].pr)} 골드</span>`).join(", ")}</p>${diff(u1,u2)}`:""}
-   <p>${d1||u2?`<button type="button" class="chip" data-act="fitsim">이 조합으로 시뮬</button>`:""}</p><p class="fine">한 장씩 바꿔 보며 찾은 것이라 더 나은 조합이 있을 수도 있습니다. 구성이나 맞출 지역이 바뀌면 답도 달라집니다.</p>`;
+   <p>${d1||u2?`<button type="button" class="chip" data-act="fitsim">이 조합으로 시뮬</button>`:""}</p><p class="fine">모든 조합을 다 따져 본 것은 아니라서 더 나은 조합이 있을 수도 있습니다. 구성이나 맞출 지역이 바뀌면 답도 달라집니다.</p>`;
 }
 
 /* ── 조작 ── */

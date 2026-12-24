@@ -57,17 +57,50 @@ function moves(st, only) {
   });
   return out;
 }
-/* 점점 좁혀 가며 가장 나은 한 수를 고른다. gain 보다 덜 오르면 멈춘다 */
+/* 수련처럼 전투가 많은 목표는 그만큼 적게 돌린다 */
+const lite = P => Math.min(1, 7 / (P.reduce((a, f) => a + (f.gs ? f.h * 3 : f.length), 0) / P.length)), many = P => 800 * Math.max(.5, lite(P));
+/* 점점 좁혀 가며 나은 것만 남긴다. stages = [[몇 번 돌릴지, 몇 개 남길지], …] */
+function* screen(a, P, stages, at, from, to) {
+  const total = a.length, last = stages.length - 1, k = lite(P); for (let s = 0; s <= last; s++) { const keepN = stages[s][1], N = stages[s][0] < 0 ? many(P) : Math.max(4, Math.ceil(stages[s][0] * k)); for (let i = 0; i < a.length; i++) { const t = { ...at, at: from + (to - from) * (s ? .7 + .3 * s / (last + 1) : .7 * i / total) }; a[i].r = N > 40 ? yield* deep(a[i].us, P, N, t) : score(a[i].us, P, N); if (i % 3 === 2 || N > 12) yield t; } a.sort((x, y) => y.r.s - x.r.s); a = a.slice(0, keepN); }
+  return a;
+}
+/* 한 수씩 바꾸며 오른다. gain 보다 덜 오르면 멈춘다 */
 function* climb(st, P, o) {
-  let cur = st, base = yield* deep(cur.us, P, 1200, { round: 0, rounds: o.rounds, at: 0 }); const log = [];
-  for (let n = 0; n < o.rounds; n++) {
-    let a = moves(cur, o.only); if (!a.length) break; const total = a.length;
-    for (const [N, keepN] of [[8, 30], [40, 8], [300, 3], [1200, 1]]) { for (let i = 0; i < a.length; i++) { const at = { round: n, rounds: o.rounds, at: N > 40 ? .85 : N === 40 ? .65 : .65 * i / total }; a[i].r = N > 40 ? yield* deep(a[i].us, P, N, at) : score(a[i].us, P, N); if (i % 3 === 2 || N > 8) yield at; } a.sort((x, y) => y.r.s - x.r.s); a = a.slice(0, keepN); }
-    if (a[0].r.s < base.s + o.gain) break; log.push({ w: a[0].w, from: base, to: a[0].r }); cur = a[0]; base = a[0].r;
+  let cur = st, base = yield* deep(cur.us, P, many(P), { round: 0, rounds: o.rounds, at: 0 }); const log = [];
+  for (let n = 0; n < o.rounds; n++) { const a = yield* screen(moves(cur, o.only), P, [[8, 30], [40, 8], [200, 3], [-1, 1]], { round: n, rounds: o.rounds }, 0, 1); if (!a.length || a[0].r.s < base.s + o.gain) break; log.push({ w: a[0].w, from: base, to: a[0].r }); cur = a[0]; base = a[0].r; }
+  return { st: cur, r: base, log };
+}
+/* 처음 상태와 얼마나 다른지 */
+const less = (a, b) => { const q = b.map(key); return a.filter(c => { const i = q.indexOf(key(c)); if (i < 0) return true; q.splice(i, 1); return false; }).length; };
+const far = (X, O) => X.reduce((s, u, i) => { const o = O[i], d = less(u.c, o.c) + less(o.c, u.c); return s + d + (!d && u.c.map(key).join() !== o.c.map(key).join() ? .5 : 0) + (u.v !== o.v ? 1 : 0); }, 0);
+/* 되돌려도 성공률이 그대로인 바꾸기와 사기는 뺀다 */
+function* tidy(st, P, O) {
+  let cur = st, base = yield* deep(cur.us, P, many(P), { round: 9, rounds: 9, at: 0 }); const floor = base.s - .012;
+  for (let n = 0; n < 12; n++) { const d = far(cur.us, O); if (!d) break; const a = moves(cur).map(x => ({ ...x, d: d - far(x.us, O) })).filter(x => x.d > 0); let ok = null; if (!a.length) break;
+    for (const x of (yield* screen(a, P, [[20, 8], [100, 5]], { round: 9, rounds: 9 }, 0, 1)).sort((p, q) => q.d - p.d || q.r.s - p.r.s)) { const r = yield* deep(x.us, P, many(P), { round: 9, rounds: 9, at: .9 }); if (r.s >= floor) { ok = x; base = r; break; } }
+    if (!ok) break; cur = ok; }
+  return { st: cur, r: base };
+}
+const price = c => T(c).pr || 0, near = (a, b) => a.filter(x => x.r.s - b >= .85 * (a[0].r.s - b)).sort((x, y) => x.cost - y.cost)[0];
+/* 상점에서 살 것: 하나씩만 보면 방패와 투구처럼 함께 사야 좋아지는 것을 놓치므로, 유망한 하나마다 두 번째까지 사 본다.
+   오르는 폭이 85% 이상 비슷하면 싼 쪽을 고르고, 두 개가 뚜렷이 낫거나 더 싸면서 비슷할 때만 두 개를 고른다 */
+function* shopping(st, P, items, o) {
+  let cur = st, base = yield* deep(cur.us, P, many(P), { round: 0, rounds: o.max, at: 0 }); const log = [];
+  while (log.length < o.max) {
+    const at = { round: log.length, rounds: o.max }, mv = moves(cur, items); mv.forEach(x => { x.ws = [x.w]; x.cost = price(x.w); }); if (!mv.length) break;
+    const A = yield* screen(mv, P, [[8, 50], [40, 18], [150, 18]], at, 0, .4), one = near(A, base.s); let pick = one;
+    if (log.length + 2 <= o.max) {
+      const top = {}; mv.forEach(x => { top[x.w[1]] = Math.max(top[x.w[1]] || 0, x.r.s); }); const good = new Set(Object.keys(top).sort((x, y) => top[y] - top[x]).slice(0, 10)), rest = items.filter(c => good.has(c[1])), tried = new Set(), B = []; for (const x of A) { const q = x.w[1] + "|" + x.us.findIndex(u => u.c.includes(x.w)); if (tried.has(q) || tried.size >= 6) continue; tried.add(q); for (const y of moves(x, rest)) { y.ws = [x.w, y.w]; y.cost = x.cost + price(y.w); B.push(y); } }
+      const seen = new Set(), C = B.filter(x => { const q = conf(x.us); return seen.has(q) ? false : seen.add(q); }); if (C.length) { const two = near(yield* screen(C, P, [[6, 50], [40, 14], [150, 14]], at, .4, .95), base.s); if (two.r.s >= one.r.s + .03 || two.cost < one.cost && two.r.s >= one.r.s - .01) pick = two; }
+    }
+    const r = yield* deep(pick.us, P, many(P), { ...at, at: .97 }); if (r.s < base.s + o.gain * pick.ws.length * .8) break;
+    pick.ws.forEach(w => log.push({ w, from: base, to: r })); cur = pick; base = r;
+    /* 새로 산 것에 맞춰 가진 장비를 다시 나눈다 */
+    const t = yield* climb(cur, P, { rounds: 2, gain: .015 }); if (t.log.length) { cur = t.st; base = t.r; log[log.length - 1].to = base; }
   }
   return { st: cur, r: base, log };
 }
 /* 목표를 스스로 고른다: 이길 가망은 있지만 아직 90% 가 안 되는 곳, 없으면 가장 멀리 가는 곳 하나 */
 function aim(us, L) { const a = L.map(x => ({ ...x, r: score(us, [x.fs], 80) })), q = a.filter(x => x.r.ok[0] >= .03 && x.r.ok[0] < .9).sort((x, y) => y.r.s - x.r.s).slice(0, 3); return q.length ? q : a.filter(x => x.r.ok[0] < .9).sort((x, y) => y.r.s - x.r.s).slice(0, 1); }
-const root2 = { aim, deep, start, trim, score, moves, climb, legal, learned, key, slots }; if (typeof module !== "undefined") module.exports = root2; root.LW2Fit = root2;
+const root2 = { aim, deep, shopping, tidy, far, start, trim, score, moves, climb, legal, learned, key, slots }; if (typeof module !== "undefined") module.exports = root2; root.LW2Fit = root2;
 })(typeof window !== "undefined" ? window : globalThis);
