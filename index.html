@@ -293,6 +293,7 @@ function caveDetail(c){
   return `<p class="desc">${esc(c.d)}</p>
   <dl class="dgrid">${cell("위치",`${esc(D.maps[c.mp].n)} · <a class="j" href="#map/${c.id}">지도에서 보기</a>`)}${cell("첫 도전 보상",`경험치 약 ${nf(c.fx)}<br>골드 약 ${nf(c.fg)}`)}${c.w.length?cell("수련 1시간",`경험치 약 ${nf(c.tx)}<br>골드 약 ${nf(c.tg)}`):""}${cell("클리어하면",r,1)}</dl>
   ${blk("탐험 순서",steps||'<p class="muted">전투와 상자가 없는 지역입니다.</p>')}
+  ${typeof caveMine==="function"?caveMine(c):""}
   ${c.w.length?blk("수련에서 만나는 적",c.w.map(g=>fold(names(g),g.map(foe).join("")+`<p class="fine" style="margin-top:6px">경험치 ${nf(sum(g,"x"))} · 골드 약 ${nf(sum(g,"g"))}</p>`)).join("")):""}
   ${msg?blk("이야기",fold(`탐험 중에 나오는 글 ${c.ev.filter(e=>e.s).length}개`,`<ul>${msg}</ul>`)):""}`;
 }
@@ -491,6 +492,6 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",e=>{if(cur?.cfg&&e.target.matches("select[data-f]")){cur.s[e.target.dataset.f]=e.target.value;cur.draw()}});
 $("#foot").textContent=`LostWorld2 ${D.ver} 기준입니다. 게임이 업데이트되면 수치가 달라질 수 있습니다. 게임의 이름과 그림은 TownSoft 의 것이며, 이 도감은 개인이 만든 비공식 자료입니다.`;
 </script>
-<script src="play.js?v=a4c2d2f1"></script>
+<script src="play.js?v=39f987a4"></script>
 </body>
 </html>

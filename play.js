@@ -185,7 +185,7 @@ function save(){
    <h2>몬스터<small>${my.length}마리</small></h2><div class="list">${my.map((x,i)=>{const u=us[i],s=G.stats(u),n=up(x),m=MON[x.m];return `<div class="item"><details class="mb plain"><summary>${pic(m.i)}<span class="nm"><b>${rk(m.r)}${esc(m.n)} Lv ${x.l}</b><span class="sub">${uLine(u)}</span><span class="sub num">HP ${s.hp}${s.mp?" · MP "+s.mp:""} · ATK ${s.atk} · DEF ${s.def}${s.mag?" · MAG "+s.mag:""}${s.heal?" · HEAL "+s.heal:""} · RES ${s.res} · SPD ${s.spd}</span><span class="sub">${n?`다음 레벨 카드 ${x.own} / ${n[0]}장${x.own>=n[0]?` <span class="tag g">카드 충분, ${nf(n[1])} 골드</span>`:""}`:"최대 레벨"}</span></span></summary><div class="in">${statBox(u)}<dl class="dgrid">${cell("장비",u.c.map(c=>linkOf(c[0],c[1])+(c[2]?` <span class="fine">${enTxt(c[2])}</span>`:"")).join("<br>")||"없음",1)}${cell("직업",x.jobs.filter(j=>JOB[j[0]]).map(j=>`${lJ(j[0])} Lv ${j[1]}${j[1]<20?` <span class="fine">경험치 ${nf(j[2])} / ${nf(JOB[j[0]].ex[j[1]-1])}</span>`:""}`).join("<br>"),1)}${cell("모은 카드",x.got+"장")}</dl><p><a class="j" href="#mon/${m.id}">도감에서 보기</a> · <button type="button" class="chip" data-act="tocalc" data-i="${x.id}">계산기로</button></p></div></details></div>`}).join("")}</div>
    ${blk("건물",S.bld.filter(b=>BLD[b.id]).map(b=>`${lB(b.id)} <span class="muted">Lv ${b.l}${b.up?" (레벨업 중)":""}</span>`).join(", "))}
    ${blk("안 쓰는 장비",free.length?`<p>${free.map(c=>linkOf(c.t,c.id)+(c.en.length?` <span class="fine">${enTxt(Object.fromEntries(c.en))}</span>`:"")).join(", ")}</p>`:"")}
-   ${blk("지역",fold(`발견했지만 아직 클리어하지 않은 곳 ${todo.length}곳`,`<ul>${todo.sort((a,b)=>a.lv-b.lv).map(c=>`<li>${lC(c.id)} <span class="muted">Lv ${c.lv}</span> ${rewards(c)}</li>`).join("")}</ul>`)+fold(`클리어한 곳 ${clr.length}곳`,`<p>${clr.sort((a,b)=>a.lv-b.lv).map(c=>`${lC(c.id)} <span class="muted">Lv ${c.lv}</span>`).join(", ")}</p>`))}
+   ${blk("지역",fold(`발견했지만 아직 클리어하지 않은 곳 ${todo.length}곳`,`<ul>${todo.sort((a,b)=>a.lv-b.lv).map(c=>`<li>${lC(c.id)} <span class="muted">Lv ${c.lv}</span> ${rewards(c)}</li>`).join("")}</ul>`)+(clr.length?fold(`클리어한 곳 ${clr.length}곳: 수련을 몇 시간까지 보낼 만한지`,trTable(clr.sort((a,b)=>a.lv-b.lv))):""))}
    ${cloudBox()}${blk("세이브 바꾸기",`<p class="fine">${new Date(S.at).toLocaleString("ko-KR")} 에 읽은 내용이며 ${LW2Cloud.signedIn()?"이 브라우저와 구글 계정에":"이 브라우저에만"} 남아 있습니다.${S.bad?` 읽지 못한 파일이 ${S.bad}개 있습니다.`:""} <button type="button" class="chip" data-act="wipe">${LW2Cloud.signedIn()?"이 기기와 계정에서 지우기":"지우기"}</button></p>${upBox()}${fold("휴대폰에서 세이브 꺼내는 법 (adb)",howTo())}`)}`;
   bindUp();
 }
@@ -237,6 +237,24 @@ function planOut(){
   return `${pt}<h4>내 몬스터마다 카드 모으기 좋은 곳</h4>${mt}<p class="fine">카드 수는 평균이라 몇 장씩 오르내립니다. 도중에 전멸하면 보상을 받지 못합니다. 지역 이름을 누르면 시뮬에서 시간별 성공률을 볼 수 있습니다.</p>`;
 }
 
+/* ── 지역마다 내 파티로 수련을 몇 시간까지 보낼 만한지 ── */
+const TRN={key:"",m:{},no:0}, trOk=(id,p,N)=>{const k=planKey();if(TRN.key!==k){TRN.key=k;TRN.m={}} const q=id+"."+p,o=TRN.m[q];return o&&o.N>=N?o:TRN.m[q]={N,ok:simTrain(planUs(p),CAVE[id],N,H12).ok}};
+/* 지역 상세: 자리를 먼저 그리고 나서 채운다 */
+function caveMine(c){
+  if(!SAVE.d||!SAVE.d.party) return ""; planInit(); if(!PL.plan.some((_,p)=>planUs(p).length)) return "";
+  setTimeout(()=>{ const box=document.querySelector(`[data-mine="${c.id}"]`); if(!box) return; const ps=PL.plan.map((_,p)=>p).filter(p=>planUs(p).length), out=[]; const next=()=>{ if(!document.contains(box)) return; if(out.length<ps.length){ const p=ps[out.length], us=planUs(p), first=battles(c).length?simFirst(us,c,300).ok:null; let t='<span class="muted">없음</span>'; if(c.w.length){const ok=trOk(c.id,p,300).ok,h=safeH(ok,12); t=h?`<b>${h}시간까지</b> <span class="fine">(성공 ${PC(ok[h-1])}${h<12?`, ${h+1}시간이면 ${PC(ok[h])}`:""})</span>`:`<span class="muted">위험</span> <span class="fine">(1시간 성공 ${PC(ok[0])})</span>`}
+      out.push(`<div class="step"><b>파티 ${p+1}</b> <span class="fine">${us.map(u=>esc(MON[u.m].n)).join(", ")}</span><br>수련 ${t}${first==null?"":`<br>모험 성공 <span class="tag ${tone(first)}">${PC(first)}</span>`}</div>`); return setTimeout(next,0); }
+    const cl=knownCaves().find(x=>x[0]===c.id); box.innerHTML=out.join("")+`<p class="fine">수련 시간은 90% 넘게 무사한 시간입니다. ${cl&&cl[1]?"":"수련은 이 지역을 깬 뒤에 보낼 수 있습니다. "}구성은 <a class="j" href="#save">내 세이브</a>의 「파티 짜기와 추천」에서 바꿀 수 있습니다.</p>`; }; next(); },20);
+  return blk("내 파티로 갈 만한지",`<div data-mine="${c.id}"><p class="muted">계산하는 중입니다</p></div>`);
+}
+/* 내 세이브의 클리어한 곳: 펼칠 때 계산한다 */
+const trTable=clr=>{planInit();const ps=PL.plan.map((_,p)=>p).filter(p=>planUs(p).length);return `<p class="fine">파티마다 수련을 90% 넘게 무사히 마치는 시간입니다. 12시간까지 계산합니다. 지역 이름을 누르면 자세한 성공률이 나옵니다.</p>`+tbl(["지역",...ps.map(p=>"파티 "+(p+1))],clr.map(c=>[`${lC(c.id)} <span class="muted">Lv ${c.lv}</span>`,...ps.map(p=>c.w.length?`<span data-tr="${c.id}.${p}" class="muted">…</span>`:'<span class="muted">수련 없음</span>')]))};
+function trFill(){
+  const no=++TRN.no, L=[...document.querySelectorAll("details[open] [data-tr]")]; L.forEach(e=>{e.textContent="…";e.className="muted"}); let k=0;
+  const tick=()=>{ const t=performance.now(); while(k<L.length&&performance.now()-t<40){ const e=L[k++]; if(no!==TRN.no||!document.contains(e)) return; const [id,p]=e.dataset.tr.split("."), h=safeH(trOk(id,+p,120).ok,12); e.textContent=h?h+"시간":"위험"; e.className=h>=6?"tag g":h>=2?"tag y":h?"tag r":"muted"; } if(k<L.length) setTimeout(tick,0) }; setTimeout(tick,20);
+}
+document.addEventListener("toggle",e=>{if(e.target.open&&e.target.querySelector&&e.target.querySelector("[data-tr]"))trFill()},true);
+
 /* ── 장비 맞추기 ── */
 const FIT={key:"",r:null,no:0}, fitKey=p=>JSON.stringify([PL.planAt,p,PL.plan[p],PL.ft||"",(PL.ft||"")[0]==="t"?PL.cap:0,!!PL.fal]);
 const knownCaves=()=>SAVE.d.map.flatMap(m=>m.caves).filter(c=>CAVE[c[0]]), fitGoal=(id,md)=>{const c=CAVE[id];return {c,md,fs:md==="t"?{gs:groupsOf(c),h:PL.cap}:battles(c).map(fightOf)}};
@@ -277,7 +295,7 @@ function fitOut(){
 
 /* ── 조작 ── */
 const setParty=i=>{const a=partyOf(SAVE.d.party[i]);PL.sim=PL.sim||{};for(let k=0;k<4;k++)PL.sim[k]=a[k]||null;PL.sim.op=null};
-const planDraw=f=>{const e=$("#plo").closest(".blk");e.outerHTML=planBox();if(f&&document.getElementById(f))document.getElementById(f).focus({preventScroll:true})};
+const planDraw=f=>{const e=$("#plo").closest(".blk");e.outerHTML=planBox();trFill();if(f&&document.getElementById(f))document.getElementById(f).focus({preventScroll:true})};
 const redraw=()=>{const f=document.activeElement&&document.activeElement.id,y=scrollY,[t]=location.hash.slice(1).split("/");keep();V[t==="calc"||t==="sim"?t:"sim"]();if(f&&document.getElementById(f))document.getElementById(f).focus({preventScroll:true});scrollTo(0,y)};
 document.addEventListener("change",e=>{const t=e.target;
   if(t.dataset.pl){const [p,i]=t.dataset.pl.split(".").map(Number),old=PL.plan[p][i],v=t.value||null;if(v)PL.plan.forEach((a,q)=>a.forEach((x,j)=>{if(x===v)PL.plan[q][j]=old}));PL.plan[p][i]=v;keep();planDraw(t.id);return}
