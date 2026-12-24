@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LostWorld2 도감</title>
+<meta name="description" content="LostWorld2 의 몬스터, 장비, 마법, 직업, 지역과 지도를 모은 비공식 도감">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ground:#ECEEF1; --surface:#FFFFFF; --raised:#F5F7F9; --slot:#E3E8EC;
+  --ink:#14171C; --body:#39414B; --muted:#626C77; --faint:#7D8791;
+  --line:#D6DBE1; --line-soft:#E6EAEF;
+  --accent:#2F6B5E; --on-accent:#FFFFFF;
+  --c-place:#2F749E; --c-mon:#B4465F; --c-item:#8F6E0C; --c-job:#7A4FA3;
+  --good:#2F7D55; --warn:#B0611B;
+  --shadow:0 1px 2px rgba(20,23,28,.06),0 4px 14px rgba(20,23,28,.05);
+  --serif:"Gowun Batang",Georgia,serif;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono","IBM Plex Sans KR",monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --ground:#0E1115; --surface:#171B22; --raised:#1E242C; --slot:#262E37;
+    --ink:#EDF0F4; --body:#C2CAD3; --muted:#949EA9; --faint:#7C8691;
+    --line:#2A313A; --line-soft:#222831;
+    --accent:#74BFAE; --on-accent:#0E1115;
+    --c-place:#63A9D2; --c-mon:#E27C92; --c-item:#D6B03F; --c-job:#B997DE;
+    --good:#5FB98A; --warn:#E09A54;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--ground);color:var(--body);font-family:var(--sans);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 80px}
+.mast{padding:36px 0 18px}
+.mast h1{font-family:var(--serif);font-size:clamp(28px,4.6vw,42px);line-height:1.15;color:var(--ink);margin:0 0 8px;letter-spacing:-.01em;text-wrap:balance}
+.lede{margin:0;max-width:64ch;color:var(--muted);font-size:15px}
+nav.tabs{position:sticky;top:0;z-index:50;background:var(--ground);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs a{flex:none;font-size:13px;font-weight:500;color:var(--muted);text-decoration:none;padding:7px 14px;border:1px solid var(--line);border-radius:99px;background:var(--surface)}
+nav.tabs a:hover{color:var(--ink);border-color:var(--accent)}
+nav.tabs a[aria-current]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.bar{padding:14px 0 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=search],select{font:inherit;font-size:13px;padding:7px 11px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);min-width:0}
+input[type=search]{flex:1 1 220px}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font:inherit;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:4px 11px;background:var(--surface);cursor:pointer}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed=true]{color:var(--on-accent);background:var(--accent);border-color:var(--accent)}
+.count{font-family:var(--mono);font-size:12px;color:var(--faint);margin-left:auto}
+.lvbox{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.lvbox input{accent-color:var(--accent);width:150px}
+.lvbox b{font-family:var(--mono);font-weight:500;color:var(--ink);min-width:4ch}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h2{font-family:var(--serif);font-size:20px;color:var(--ink);margin:28px 0 10px;letter-spacing:-.01em}
+h2 small{font-family:var(--sans);font-size:12px;font-weight:400;color:var(--faint);margin-left:8px}
+.list{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);box-shadow:var(--shadow)}
+.item+.item{border-top:1px solid var(--line-soft)}
+.row{width:100%;font:inherit;text-align:left;border:0;background:none;color:inherit;display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 14px;cursor:pointer}
+.row:hover,.item.open>.row{background:var(--raised)}
+.row.noimg{grid-template-columns:minmax(0,1fr) auto}
+.pic{width:46px;height:46px;border-radius:8px;background:var(--slot);display:grid;place-items:center;overflow:hidden}
+.pic img{max-width:42px;max-height:42px;object-fit:contain}
+.nm{min-width:0;display:block}
+.nm b{display:block;font-weight:500;color:var(--ink);font-size:14.5px;line-height:1.35}
+.nm span.sub{display:block;font-size:12px;color:var(--muted);line-height:1.5}
+.nums{display:flex;gap:14px;font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;color:var(--body)}
+.nums i{font-style:normal;display:flex;flex-direction:column;line-height:1.35;min-width:30px}
+.nums i em{font-style:normal;font-size:10.5px;color:var(--faint);font-family:var(--sans)}
+.nums i.on{color:var(--accent);font-weight:600}
+.tag{display:inline-block;font-size:10.5px;font-weight:600;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-right:4px;line-height:1.6;white-space:nowrap;color:var(--muted)}
+.tag.g{color:var(--good)} .tag.r{color:var(--c-mon)} .tag.b{color:var(--c-place)} .tag.y{color:var(--c-item)} .tag.p{color:var(--c-job)} .tag.w{color:var(--warn)}
+.rk{display:inline-block;min-width:24px;text-align:center;font-family:var(--mono);font-size:11px;font-weight:600;border-radius:4px;padding:0 5px;margin-right:6px;color:#fff;background:#66707b}
+.rk0{background:#A8327A}.rk1{background:#B4512A}.rk2{background:#7A4FA3}.rk3{background:#2F6E9E}.rk4{background:#4E7D4A}
+.el{display:inline-flex;align-items:center;gap:3px;margin-right:7px;white-space:nowrap}
+.el img{width:16px;height:16px}
+.detail{padding:4px 14px 18px;border-top:1px dashed var(--line-soft);background:var(--raised)}
+.desc{margin:10px 0 0;white-space:pre-line;color:var(--muted);max-width:70ch}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 20px;margin:14px 0 0}
+.dgrid dt{font-size:11.5px;color:var(--faint)}
+.dgrid dd{margin:0;color:var(--ink)}
+.dgrid .wide{grid-column:1/-1}
+.blk{margin:12px 0 0;padding:12px 15px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.blk h3{margin:0 0 8px;font-family:var(--serif);font-size:14.5px;color:var(--ink)}
+.blk p{margin:0 0 6px} .blk p:last-child{margin:0}
+.blk ul,.blk ol{margin:0;padding-left:20px} .blk li{margin:0 0 5px}
+details.f{border-top:1px solid var(--line-soft);margin-top:8px;padding-top:6px}
+details.f:first-of-type{border-top:0;margin-top:0;padding-top:0}
+details.f>summary{cursor:pointer;color:var(--ink);min-height:32px;padding:5px 0;list-style:none}
+details.f>summary::-webkit-details-marker{display:none}
+details.f>summary::before{content:"▸";color:var(--faint);display:inline-block;width:16px}
+details.f[open]>summary::before{content:"▾"}
+details.f .in{padding:2px 0 8px 16px;color:var(--body)}
+.step{border-top:1px solid var(--line-soft);padding:7px 0 7px 16px;margin:8px 0 0}
+.step+details.f{margin-top:0}
+a.j{white-space:nowrap;color:var(--accent);text-decoration:none;border-bottom:1px dashed currentColor}
+a.j:hover{border-bottom-style:solid}
+.muted{color:var(--muted)} .fine{font-size:12px;color:var(--muted)}
+.tw{overflow-x:auto;margin:6px 0}
+table{border-collapse:collapse;font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:4px 9px;text-align:right;white-space:nowrap}
+th{color:var(--muted);font-weight:500;font-family:var(--sans)}
+td:first-child,th:first-child{text-align:left;font-family:var(--sans)}
+tr.on td{background:var(--slot);color:var(--ink)}
+.foe{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:4px 0;border-top:1px dotted var(--line)}
+.foe:first-of-type{border-top:0}
+.gear{font-size:12px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:18px}
+.card{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;box-shadow:var(--shadow)}
+.card:hover{border-color:var(--accent)}
+.card b{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--serif);font-size:17px;color:var(--ink)}
+.card b i{font-style:normal;font-family:var(--mono);font-weight:500;font-size:15px;color:var(--accent)}
+.card span{font-size:12.5px;color:var(--muted)}
+.strip{display:flex;gap:6px;margin:10px 0 0;height:40px;align-items:end;overflow:hidden}
+.strip img{height:38px;width:auto}
+.mapbox{position:relative;overflow:auto;height:min(72vh,760px);border:1px solid var(--line);border-radius:10px;background:#0b1522;cursor:grab;touch-action:pan-x pan-y}
+.mapbox.drag{cursor:grabbing;user-select:none}
+.mapin{position:relative}
+.mapin img{display:block;width:100%;height:100%;-webkit-user-drag:none;pointer-events:none}
+.pin{position:absolute;transform:translate(-50%,-50%);min-width:24px;height:24px;border-radius:99px;border:2px solid #fff;background:#3a444f;color:#fff;font:600 11px/20px var(--mono);padding:0 4px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.pin.job{background:#7A4FA3}.pin.bd{background:#2F6E9E}.pin.mat{background:#2F7D55}.pin.gear{background:#97720b}.pin.next{background:#B4465F}
+.pin.off{opacity:.18;pointer-events:none}
+.pin.sel{outline:3px solid #ffd84d;z-index:5}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:8px 0}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.empty{padding:44px 20px;text-align:center;color:var(--faint)}
+.lvsl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 8px}
+.lvsl input{accent-color:var(--accent);flex:1 1 180px;max-width:360px}
+.lvsl b{font-family:var(--mono);color:var(--ink)}
+.stt{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px}
+.stt div{background:var(--raised);border-radius:6px;padding:5px 9px}
+.stt em{font-style:normal;display:block;font-size:11px;color:var(--faint)}
+.stt b{font-family:var(--mono);font-weight:500;font-size:16px;color:var(--ink)}
+.foot{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--faint);max-width:76ch}
+@media (max-width:700px){
+  .wrap{padding:0 12px 60px}
+  .mast{padding:22px 0 12px}
+  .row{grid-template-columns:46px minmax(0,1fr);gap:4px 12px;padding:9px 11px}
+  .row.noimg{grid-template-columns:minmax(0,1fr)}
+  .nums{grid-column:1/-1;gap:10px;flex-wrap:wrap;justify-content:flex-start;text-align:left}
+  .row:not(.noimg) .nums{padding-left:58px}
+  .detail{padding:2px 10px 14px}
+  .blk{padding:10px 12px}
+  .chip{padding:7px 12px}
+  input[type=search],select{padding:9px 11px;font-size:16px}
+  .lvbox{width:100%} .lvbox input{flex:1}
+  details.f>summary{min-height:40px;padding:8px 0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="mast">
+    <h1>LostWorld2 도감</h1>
+    <p class="lede">몬스터를 모아 키우고 장비를 끼워 떠나는 탐험의 자료집입니다. 이름이나 지역을 누르면 서로 이어진 정보로 넘어갑니다.</p>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="도감 메뉴"></nav>
+  <main id="out"></main>
+  <footer class="foot" id="foot"></footer>
+</div>
+<script src="data.js"></script>
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nf=n=>Number(n).toLocaleString("ko-KR");
+const src=n=>window.IM?window.IM[n]:"img/"+n+".webp";
+const pic=n=>`<span class="pic">${n?`<img src="${src(n)}" alt="" loading="lazy">`:""}</span>`;
+const by=a=>Object.fromEntries(a.map(x=>[x.id,x]));
+const MON=by(D.mon),WEP=by(D.wep),ARM=by(D.arm),SK=by(D.sk),JOB=by(D.job),ITEM=by(D.item),CAVE=by(D.cave),BLD=by(D.bld);
+const TABS=[["home","홈"],["mon","몬스터"],["wep","무기"],["arm","방어구"],["sk","마법"],["job","직업"],["cave","지역"],["map","지도"],["bld","건물·상점"],["guild","토벌 보스"],["rule","원리"]];
+const L=(t,id,o)=>o?`<a class="j" href="#${t}/${encodeURIComponent(id)}">${esc(o.n)}</a>`:esc(id);
+const lM=i=>L("mon",i,MON[i]),lW=i=>L("wep",i,WEP[i]),lA=i=>L("arm",i,ARM[i]),lS=i=>L("sk",i,SK[i]),lC=i=>L("cave",i,CAVE[i]),lJ=i=>L("job",i,JOB[i]),lB=i=>L("bld",i,BLD[i]);
+const el=k=>`<span class="el"><img src="${src("el_"+k)}" alt="">${D.el[k]}</span>`;
+const rk=r=>`<span class="rk rk${r}">${D.rk[r]}</span>`;
+const pct=p=>p>=100?"":` <span class="tag w">${p}%</span>`;
+const dur=m=>m<60?m+"분":(Math.floor(m/60)+"시간"+(m%60?" "+m%60+"분":""));
+const fold=(s,b,open)=>`<details class="f"${open?" open":""}><summary>${s}</summary><div class="in">${b}</div></details>`;
+const blk=(h,b)=>b?`<section class="blk"><h3>${h}</h3>${b}</section>`:"";
+const cell=(k,v,w)=>v===""||v==null?"":`<div${w?' class="wide"':""}><dt>${k}</dt><dd>${v}</dd></div>`;
+const tbl=(h,rows,on)=>`<div class="tw"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${rows.map((r,i)=>`<tr${on===i?' class="on"':""}>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</table></div>`;
+const STN={hp:"HP",mp:"MP",atk:"ATK",def:"DEF",mag:"MAG",res:"RES",heal:"HEAL",spd:"SPD"};
+
+/* ── 거꾸로 찾기 표 ── */
+const at={}, trainAt={}, worn={}, chestOf={}, itemAt={}, keyAt={};
+const push=(o,k,v)=>(o[k]=o[k]||[]).push(v);
+for(const c of D.cave){
+  const seen={},ts={};
+  for(const e of c.ev){
+    if(e.k===30) for(const f of e.f){ (seen[f.m]=seen[f.m]||[]).push(f.l); for(const g of [...f.w,...f.a]) (worn[g]=worn[g]||new Set()).add(f.m); }
+    if(e.k===70){ for(const q of ["w","a"]) if(e[q]) push(chestOf,e[q],[c.id,e]); if(e.i) push(itemAt,e.i,[c.id,e]); }
+    if(e.key) push(keyAt,e.key,[c.id,e]);
+  }
+  for(const g of c.w) for(const f of g){ (ts[f.m]=ts[f.m]||[]).push(f.l); for(const x of [...f.w,...f.a]) (worn[x]=worn[x]||new Set()).add(f.m); }
+  for(const m in seen) push(at,m,[c.id,Math.min(...seen[m]),Math.max(...seen[m])]);
+  for(const m in ts) push(trainAt,m,[c.id,Math.min(...ts[m]),Math.max(...ts[m]),c.w.filter(g=>g.some(f=>f.m===m)).length/c.w.length]);
+  c.gear=c.ev.some(e=>e.k===70&&(e.w||e.a)); c.item=c.ev.some(e=>e.k===70&&e.i);
+}
+const shopNote=(o,k)=>o.sh.length?`${k} 상점 Lv ${o.sh[0]}부터`:"";
+
+/* ── 몬스터 ── */
+const traits=m=>[m.fly?'<span class="tag b">비행</span>':"",m.und?'<span class="tag p">언데드</span>':"",m.ber?'<span class="tag r">광폭</span>':"",m.ref?'<span class="tag w">물리 반사</span>':"",m.ah?'<span class="tag g">자동 회복</span>':""].join("");
+function monDetail(m,lv){
+  lv=Math.min(lv,m.mx); const g=D.grow[m.gr+"_"+m.r];
+  const marks=[...new Set([1,10,20,m.mx])];
+  const aff=[m.wk.length?`<span class="tag r">약점</span>${m.wk.map(el).join("")}`:"",m.sg.length?`<span class="tag g">내성</span>${m.sg.map(el).join("")}`:"",m.inv.length?`<span class="tag b">무효</span>${m.inv.map(el).join("")}`:""].filter(Boolean).join("<br>");
+  const sp=[m.fly?"비행 — 무기나 자리와 상관없이 모든 적을 공격하고, 땅 속성 공격을 받지 않습니다.":"",m.und?"언데드 — 쓰러지면 다음 라운드에 HP 1 로 한 번 일어납니다. 받는 회복은 절반이고 정신계 효과가 듣지 않습니다.":"",m.ber?"광폭 — HP 가 절반 이하이면 물리 피해를 30% 더 주고 20% 더 받습니다.":"",m.ref?`물리 반사 — 물리 공격으로 잃은 HP 의 ${m.ref}% 를 돌려줍니다.`:"",m.ah?"자동 회복 — 턴이 끝날 때 HP 가 찹니다. 회복량은 레벨 5 마다 늘어납니다.":"",m.mr?`전투 시작 때 MP 회복 (${m.mr[0]} → ${m.mr[1]})`:"",m.ie.length?m.ie.map(e=>D.ef[e]).join("·")+" 무효":""].filter(Boolean);
+  const spent=l=>g.need.slice(1,l).reduce((a,b)=>a+b,0), next=lv<m.mx?`다음 레벨업에는 카드 ${g.need[lv]}장과 ${nf(g.gold[lv-1])} 골드가 듭니다.`:"최대 레벨입니다.";
+  const no=[...[...m.pw].sort().map(k=>D.wk[k]),...[...m.pa].sort().map(k=>D.ak[k])];
+  const appear=(at[m.id]||[]).map(a=>`<li>${lC(a[0])} <span class="muted">Lv ${a[1]}${a[2]>a[1]?"~"+a[2]:""}</span></li>`);
+  const tr=(trainAt[m.id]||[]).sort((a,b)=>b[3]-a[3]||b[2]-a[2]).map(a=>`<li>${lC(a[0])} <span class="muted">Lv ${a[1]}${a[2]>a[1]?"~"+a[2]:""} · 전투마다 ${Math.round(a[3]*100)}%</span></li>`);
+  return `<p class="desc">${esc(m.d)}</p>
+  <section class="blk"><h3>능력치</h3>
+   <div class="lvsl"><label for="s-${m.id}">레벨</label><input id="s-${m.id}" type="range" min="1" max="${m.mx}" value="${lv}" data-lv="${m.id}"><b>Lv ${lv} / ${m.mx}</b></div>
+   <div class="stt">${Object.keys(STN).map(k=>`<div><em>${STN[k]}</em><b>${m.st[k][lv-1]}</b></div>`).join("")}</div>
+   <p class="fine" style="margin-top:8px">${next} Lv 1 에서 여기까지 쓰는 카드는 모두 ${nf(spent(lv))}장입니다.</p>
+   ${fold("레벨별 표",tbl(["Lv",...Object.values(STN),"쓴 카드 합계"],marks.map(l=>[l,...Object.keys(STN).map(k=>m.st[k][l-1]),nf(spent(l))])))}
+  </section>
+  <dl class="dgrid">${cell("출격 코스트",m.pt)}${cell("자리",m.v?"전열":"후열")}${cell(`적으로 만났을 때 (Lv ${lv})`,`경험치 ${m.xp[lv-1]}<br>골드 약 ${m.gd[lv-1]}`)}${cell("카드 획득률",["2.8%","5.5%","8%","13%","22%"][m.r]+' <span class="fine">(쓰러뜨렸을 때)</span>')}
+  ${cell("속성",aff,1)}${cell("특수효과",sp.join("<br>"),1)}${cell("고유 마법",m.sk.map(lS).join(", "),1)}${cell("장비할 수 없는 것",no.join(", "),1)}
+  ${cell("기본으로 들고 나오는 장비",[...m.bw.map(lW),...m.ba.map(lA),...m.bs.map(lS)].join(", "),1)}</dl>
+  ${blk("만나는 곳",(tr.length?fold(`수련에서 ${tr.length}곳`,`<ul>${tr.join("")}</ul>`):"")+(appear.length?fold(`첫 도전·재도전에서 ${appear.length}곳`,`<ul>${appear.join("")}</ul>`):"")||'<p class="muted">지역 데이터에 나오지 않습니다.</p>')}`;
+}
+/* ── 장비 ── */
+function gearDetail(o,isW){
+  const ch=(chestOf[o.id]||[]).map(([c,e])=>`<li>${lC(c)}${pct(e.p)} <span class="muted">${["한 번만","매번","아직 없을 때만"][e.c]}${e.key?" · "+esc(ITEM[e.key].n)+" 필요":""}</span></li>`);
+  const ws=[...(worn[o.id]||[])];
+  const c=isW?cell("피해",`${o.mn} ~ ${o.mxd}`)+cell("MAG",o.mag?"+"+o.mag:"")+cell("HEAL",o.heal?"+"+o.heal:"")+cell("추가 속성 피해",o.e?`${el(o.e)} 위력 ${o.ep}`:"")
+    :cell("HP",o.hp?"+"+o.hp:"")+cell("MP",o.mp?"+"+o.mp:"")+cell("DEF",o.df?"+"+o.df:"")+cell("방패 방어",o.sd?"+"+o.sd:"")+cell("RES",o.res?"+"+o.res:"")+cell("내성",o.sg?o.sg.map(el).join(""):"")+cell("자동 HP 회복",o.ah?"+"+o.ah:"")+cell("전투 시작 HP 회복",o.sh0?"+"+o.sh0:"")+cell("전투 시작 MP 회복",o.sm0?"+"+o.sm0:"");
+  return `<p class="desc">${esc(o.d)}</p><dl class="dgrid">${c}${cell("SPD",o.spd||"0")}${cell("차지하는 칸",o.sl+"칸")}${cell("가격",nf(o.pr)+" 골드")}${cell("판매가",nf(Math.floor(o.pr/5))+" 골드")}</dl>
+  ${blk("얻는 곳",(o.sh.length?`<p>${lB(isW?"WeaponShop":"ArmorShop")} Lv ${o.sh.join(", ")} 에서 팝니다.</p>`:"")+(ch.length?`<p>보물상자</p><ul>${ch.join("")}</ul>`:"")||'<p class="muted">상점과 보물상자 데이터에는 없습니다.</p>')}
+  ${ws.length?blk("이 장비를 쓰는 적",`<p>${ws.map(lM).join(", ")}</p>`):""}`;
+}
+const TT={1:"정면의 적",2:"원거리",3:"적 전열",4:"적",5:"아군",6:"적 후열",60:"자신",61:"아군 전열",62:"아군 후열"},TR=["하나","관통","전체"];
+const PW={10:"단검: 가볍고 느려지지 않음",11:"검: 고르게 무난함",12:"대검: 한 방이 크지만 2칸, SPD -5",13:"도끼: 피해 폭이 큼",14:"활: 후열에서도 공격",15:"창: 안정적인 피해",16:"지팡이: MAG·HEAL 상승"};
+function skDetail(s){
+  const v=s.k===20?"피해":s.k===32?"회복":"";
+  return `<p class="desc">${esc(s.d)}</p><dl class="dgrid">${s.mp?cell("MP 소모",s.mp):""}${v?cell(v,`${s.mn} ~ ${s.mxd} <span class="fine">+ ${s.k===20?"MAG - 상대 RES":"HEAL"}</span>`):""}${s.e?cell("속성",el(s.e)):""}${s.ef?cell("효과",D.ef[s.ef]):""}${s.pe?cell("종류","항상 발동"):cell("대상",TT[s.tt]+" "+TR[s.tr])}${cell("차지하는 칸",s.sl+"칸")}</dl>
+  ${blk("배우는 방법",(s.jb.length?`<p>직업: ${s.jb.map(([j,l])=>`${lJ(j)} Lv ${l}`).join(", ")}</p>`:"")+(s.mo.length?`<p>고유 마법으로 가진 몬스터: ${s.mo.map(lM).join(", ")}</p>`:"")||'<p class="muted">직업이나 고유 마법 데이터에 없습니다.</p>')}`;
+}
+/* ── 직업 ── */
+const JE={"1_Swordsman":l=>`검 피해 +${l*.5}%`,"1_Thief":l=>`단검 피해 +${l*.5}%`,"1_Hunter":l=>`활 피해 +${l*.5}%`,"1_Healer":l=>`HEAL +${l*.5}%`,"2_Cleric":l=>`HEAL +${(l*.2).toFixed(1)}%`,"1_Magician":l=>`MP +${Math.floor(l/2)+1}`,"1_Warrior":l=>`도끼 공격이 적 DEF 의 ${l*.5}% 무시`,"1_Greatswordsman":l=>`대검 휘말림 피해 ${l}%`,"1_Spearman":l=>`창 피해 최대 +${l}% (적의 남은 HP 비율만큼)`,"2_Guardian":l=>`DEF +${l*.5}%`,"2_SpellSniper":l=>`단일 공격 마법 피해 +${(l*.2).toFixed(1)}%`,"2_Sorcerer":l=>`공격 마법 피해 +${l*.5}%`,"2_Tracker":l=>`같은 적 연속 공격 1회당 +${(l*.1).toFixed(1)}% (최대 10회)`,"2_Inspirer":l=>`동료가 쓰러지면 물리 피해 +${l}`};
+function jobDetail(j){
+  let sum=0; const t=j.ex.map((x,i)=>[i+2,nf(x),nf(sum+=x)]);
+  return `<p class="desc">${esc(j.d)}</p><dl class="dgrid">${cell("Lv 1",JE[j.id](1))}${cell("Lv 10",JE[j.id](10))}${cell("Lv 20",JE[j.id](20))}${cell("성장 속도",j.sl>1?`경험치 ${Math.round((1+.2*(j.sl-1))*100)}% 필요`:"보통")}</dl>
+  ${blk("얻는 지역",`<p>${j.cv.map(c=>`${lC(c)} <span class="muted">Lv ${CAVE[c].lv}</span>`).join(", ")||"지역 보상에 없습니다."}</p>`)}
+  ${j.ls.length?blk("배우는 마법",`<ul>${j.ls.map(([l,s])=>`<li>Lv ${l} ${lS(s)}</li>`).join("")}</ul>`):""}
+  ${blk("필요 경험치",fold(`Lv 20 까지 모두 ${nf(sum)}`,tbl(["레벨","필요","누적"],t)))}`;
+}
+/* ── 지역 ── */
+const foeHp=f=>MON[f.m].st.hp[Math.min(Math.max(f.l,1),MON[f.m].mx)-1]+f.a.reduce((a,x)=>a+ARM[x].hp,0);
+const names=g=>{const o=new Map();for(const f of g){const k=`${esc(MON[f.m].n)} <span class="muted">Lv ${f.l}</span>`;o.set(k,(o.get(k)||0)+1)}return [...o].map(([k,n])=>n>1?`${k} × ${n}`:k).join(", ")};
+const foe=f=>`<div class="foe"><span>${lM(f.m)} <span class="muted">Lv ${f.l} · ${f.v?"전열":"후열"} · HP ${foeHp(f)}</span></span><span class="gear">${[...f.w.map(lW),...f.a.map(lA),...f.k.map(lS)].join(", ")}</span></div>`;
+const sum=(g,k)=>g.reduce((a,f)=>a+f[k],0);
+function chestTxt(e){ const v=[e.w&&lW(e.w),e.a&&lA(e.a),e.i&&`<b>${esc(ITEM[e.i].n)}</b>`,e.g&&`${nf(e.g)} 골드`].filter(Boolean).join(", "); return `${v}${pct(e.p)} <span class="muted">${["한 번만","매번","아직 없을 때만"][e.c]}</span>`; }
+const rewards=c=>[c.job?`<span class="tag p">직업 ${esc(JOB[c.job].n)}</span>`:"",c.bd?`<span class="tag b">건물 ${esc(BLD[c.bd].n)}</span>`:"",c.mat?`<span class="tag g">재료 ${esc(ITEM[c.mat].n)}</span>`:"",c.gear?'<span class="tag y">장비 상자</span>':"",c.item?'<span class="tag y">열쇠·아이템 상자</span>':"",c.next?'<span class="tag r">다음 지도</span>':"",c.boss?'<span class="tag r">보스 지역</span>':""].join("");
+function caveDetail(c){
+  let n=0; const steps=c.ev.map(e=>{
+    if(e.k===30){ n++; return fold(`${e.b?'<span class="tag r">강적</span>':'<span class="tag">전투</span>'}${names(e.f)}${pct(e.p)}`,`${e.f.map(foe).join("")}<p class="fine" style="margin-top:6px">경험치 ${nf(sum(e.f,"x")*(e.b?10:1))}${e.b?" (강적은 10배)":""} · 골드 약 ${nf(sum(e.f,"g"))}${e.bh?` · 보스 HP +${nf(e.bh)}`:""}</p>`); }
+    if(e.k===70) return `<div class="step"><span class="tag y">상자</span>${chestTxt(e)}${e.key?` · ${esc(ITEM[e.key].n)} 필요`:""}</div>`;
+    if(e.k===20) return `<div class="step"><span class="tag w">문</span>${e.key?`${esc(ITEM[e.key].n)} 필요`:"잠기지 않은 문"}${pct(e.p)}</div>`;
+    return ""; }).join("");
+  const msg=c.ev.filter(e=>e.s).map(e=>`<li>${esc(e.s)}</li>`).join("");
+  const r=[c.job&&`직업 ${lJ(c.job)}`,c.bd&&`건물 ${lB(c.bd)}`,c.mat&&`재료 ${esc(ITEM[c.mat].n)}`,c.next&&`다음 지도 「${esc(D.maps[c.next].n)}」`].filter(Boolean).join(", ");
+  return `<p class="desc">${esc(c.d)}</p>
+  <dl class="dgrid">${cell("위치",`${esc(D.maps[c.mp].n)} · <a class="j" href="#map/${c.id}">지도에서 보기</a>`)}${cell("첫 도전 보상",`경험치 약 ${nf(c.fx)}<br>골드 약 ${nf(c.fg)}`)}${c.w.length?cell("수련 1시간",`경험치 약 ${nf(c.tx)}<br>골드 약 ${nf(c.tg)}`):""}${cell("클리어하면",r,1)}</dl>
+  ${blk("탐험 순서",steps||'<p class="muted">전투와 상자가 없는 지역입니다.</p>')}
+  ${c.w.length?blk("수련에서 만나는 적",c.w.map(g=>fold(names(g),g.map(foe).join("")+`<p class="fine" style="margin-top:6px">경험치 ${nf(sum(g,"x"))} · 골드 약 ${nf(sum(g,"g"))}</p>`)).join("")):""}
+  ${msg?blk("이야기",fold(`탐험 중에 나오는 글 ${c.ev.filter(e=>e.s).length}개`,`<ul>${msg}</ul>`)):""}`;
+}
+/* ── 건물 ── */
+const SYN={C:12,B:9,A:7};
+function bldExtra(b){
+  if(b.id==="Mine") return tbl(["Lv","하루 골드"],[1,1.5,2,3,4,5,6,8,10,12,14].map((x,i)=>[i+1,nf(200*x)]))+'<p class="fine">최대 24시간분까지 쌓입니다.</p>';
+  if(b.id==="Bank") return "<p>금고가 없을 때의 한도는 2,000 입니다.</p>"+tbl(["Lv","골드 한도"],[1,2,3,4,5,6,7,8].map(l=>[l,nf(2000+2000*l)]));
+  if(b.id==="Warehouse") return tbl(["Lv","미장착 장비 한도"],[1,2,3,4,5,6,7,8].map(l=>[l,nf(10+10*l)]));
+  const s=b.id.match(/^MonsterSynthesis(.)$/); if(s) return `<p>맡긴 ${s[1]}랭크 몬스터의 카드가 하루에 이만큼 늘어납니다.</p>`+tbl(["Lv","하루 카드"],[1,1.5,2,3].map((x,i)=>[i+1,+(SYN[s[1]]*x).toFixed(1)]));
+  if(b.id==="MonsterFusion") return "<p>랭크별로 필요한 융합소 레벨은 C 1, B 2, A 3, S 4, S+ 5 입니다. C 는 배치하지 않아도 됩니다.</p>";
+  if(b.id==="MonsterShop") return `<p>진열 칸은 상점 레벨 + 3 (가진 몬스터 수까지) 입니다. ★1 몬스터의 가격은 아래와 같고, ★이 하나 오를 때마다 1.2배입니다.</p>`+tbl(["Lv",...D.rk],[1,2,3,4,5].map(l=>[l,...[5000,3000,2000,800,300].map(p=>nf(Math.ceil(p*(1+.25*(l-1))/100-1e-9)*100))]));
+  return "";
+}
+function bldDetail(b){
+  const isW=b.id==="WeaponShop";
+  return `<p class="desc">${esc(b.d)}</p>
+  ${blk("얻는 지역",`<p>${b.cv.map(c=>`${lC(c)} <span class="muted">Lv ${CAVE[c].lv}</span>`).join(", ")||'<span class="muted">지역 보상에 없습니다.</span>'}</p>`)}
+  ${blk("레벨별 효과",bldExtra(b))}
+  ${b.sw.length?blk("파는 물건",b.sw.map((s,i)=>fold(`Lv ${i+1} — ${s.length}종`,`<p>${s.map(isW?lW:lA).join(", ")}</p>`)).join("")):""}
+  ${blk("비용과 시간",fold(`건설 ${nf(b.lv[0][1])} 골드부터, Lv 2 로 올리기 ${nf(b.lv[0][2])} 골드`,tbl(["지금 레벨","건설비","다음 레벨 비용","걸리는 시간"],b.lv.map(r=>[r[0],nf(r[1]),nf(r[2]),dur(r[3])]))+'<p class="fine">게임이 이 레벨까지 열어 두었는지는 확인하지 못했습니다. 계산식으로 낸 값이며, 방어구 상점 Lv 1 의 레벨업 비용 1,100 은 게임 화면과 같습니다.</p>'))}`;
+}
+
+/* ── 목록 화면 공통 ── */
+const S={}; const state=t=>S[t]=S[t]||{q:"",open:null};
+function listView(t,cfg){
+  const s=state(t); for(const f of cfg.filters||[]) if(!(f.k in s)) s[f.k]="";
+  if(cfg.sorts&&!s.sort) s.sort=cfg.sorts[0][0];
+  $("#out").innerHTML=`<div class="bar"><input type="search" id="q" placeholder="${cfg.ph}" aria-label="검색" value="${esc(s.q)}">
+   ${(cfg.selects||[]).map(f=>`<select data-f="${f.k}" aria-label="${f.n}"><option value="">${f.n}</option>${f.o.map(([v,n])=>`<option value="${v}"${String(s[f.k]||"")===String(v)?" selected":""}>${esc(n)}</option>`).join("")}</select>`).join("")}
+   ${cfg.sorts?`<select data-f="sort" aria-label="정렬">${cfg.sorts.map(([v,n])=>`<option value="${v}"${s.sort===v?" selected":""}>${n}</option>`).join("")}</select>`:""}
+   ${cfg.level?`<label class="lvbox">기준 레벨 <input type="range" id="lv" min="1" max="40" value="${s.lv=s.lv||20}"><b>${s.lv}</b></label>`:""}
+   <span class="count" id="cnt" aria-live="polite"></span></div>
+   ${(cfg.filters||[]).map(f=>`<div class="chips" role="group" aria-label="${f.n}" style="margin-bottom:7px">${[["","전체"],...f.o].map(([v,n])=>`<button type="button" class="chip" data-f="${f.k}" data-v="${v}" aria-pressed="${String(s[f.k])===String(v)}">${esc(n)}</button>`).join("")}</div>`).join("")}
+   ${cfg.note||""}<div id="lst"></div>`;
+  const draw=()=>{
+    const q=s.q.trim().toLowerCase(); let a=cfg.data.filter(o=>(!q||cfg.text(o).toLowerCase().includes(q))&&cfg.pass(o,s));
+    if(cfg.sort) a=cfg.sort(a,s);
+    $("#cnt").textContent=a.length+" / "+cfg.data.length;
+    const grp=cfg.group?cfg.group(a,s):[["",a]];
+    $("#lst").innerHTML=a.length?grp.map(([h,x])=>(h?`<h2>${h}<small>${x.length}</small></h2>`:"")+`<div class="list">${x.map(o=>`<div class="item${s.open===o.id?" open":""}" data-id="${esc(o.id)}">${cfg.row(o,s)}${s.open===o.id?`<div class="detail">${cfg.detail(o,s)}</div>`:""}</div>`).join("")}</div>`).join(""):'<div class="empty">조건에 맞는 것이 없습니다. 검색어나 거르기를 줄여 보세요.</div>';
+  };
+  cur={t,cfg,s,draw}; draw();
+}
+let cur=null;
+const row=(o,name,sub,nums,img)=>`<button type="button" class="row${img===null?" noimg":""}" aria-expanded="${cur?.s?.open===o.id||false}">${img===null?"":pic(img)}<span class="nm"><b>${name}</b><span class="sub">${sub}</span></span><span class="nums">${nums.filter(Boolean).map(([k,v,on])=>`<i${on?' class="on"':""}><em>${k}</em>${v}</i>`).join("")}</span></button>`;
+const ELO=Object.entries(D.el).filter(([k])=>k<30);
+const uniq=(a,f)=>[...new Set(a.map(f))].sort((x,y)=>x-y);
+const V={
+ mon(){ listView("mon",{data:D.mon,ph:"몬스터 이름·설명 검색",level:1,text:m=>m.n+" "+m.d,
+  filters:[{k:"rk",n:"랭크",o:D.rk.map((r,i)=>[i,r])},{k:"tr",n:"특징",o:[["g1","★1"],["g2","★2"],["v1","전열"],["v0","후열"],["sk","고유 마법"],["fly","비행"],["und","언데드"],["ber","광폭"],["ref","물리 반사"],["ah","자동 회복"]]}],
+  selects:[{k:"wk",n:"약점 속성",o:ELO}],sorts:[["","만나는 순"],...Object.entries(STN).map(([k,n])=>[k,n+" 높은 순"]),["pt","코스트 낮은 순"]],
+  pass:(m,s)=>(s.rk===""||m.r==s.rk)&&(!s.wk||m.wk.includes(+s.wk))&&(!s.tr||({g1:m.gr===1,g2:m.gr===2,v1:m.v,v0:!m.v,sk:m.sk.length}[s.tr]??m[s.tr])),
+  sort:(a,s)=>s.sort==="pt"?[...a].sort((x,y)=>x.pt-y.pt):s.sort?[...a].sort((x,y)=>stL(y,s.sort,s.lv)-stL(x,s.sort,s.lv)):a,
+  row:(m,s)=>row(m,rk(m.r)+esc(m.n),`<span class="tag">★${m.gr}</span>${traits(m)}${m.v?"전열":"후열"}${m.sk.length?" · "+m.sk.map(k=>esc(SK[k].n)).join(", "):""}`,["hp","atk","def","mag","res","spd"].concat(s.sort==="mp"||s.sort==="heal"?[s.sort]:[]).map(k=>[STN[k],stL(m,k,s.lv),s.sort===k]),m.i),
+  detail:(m,s)=>monDetail(m,s.dl||s.lv),note:'<p class="fine">줄에 보이는 능력치는 기준 레벨의 값이고 장비는 뺀 값입니다. ★1 은 Lv 30, ★2 는 Lv 40 까지 오릅니다.</p>'}); },
+ wep(){ gear("wep",D.wep,D.wk,"무기 이름·설명 검색",w=>[["피해",w.mn+"~"+w.mxd],w.mag?["MAG","+"+w.mag]:null,["SPD",w.spd],["가격",nf(w.pr)]],1); },
+ arm(){ gear("arm",D.arm,D.ak,"방어구 이름·설명 검색",a=>[a.hp?["HP","+"+a.hp]:null,a.mp?["MP","+"+a.mp]:null,a.df?["DEF","+"+a.df]:null,a.sd?["방패","+"+a.sd]:null,a.res?["RES","+"+a.res]:null,["SPD",a.spd],["가격",nf(a.pr)]],0); },
+ sk(){ listView("sk",{data:D.sk,ph:"마법 이름·설명 검색",text:s=>s.n+" "+s.d,filters:[{k:"k",n:"종류",o:[[20,"공격"],[32,"회복"],[30,"효과"],[10,"항상 발동"]]}],pass:(o,s)=>!s.k||o.k==s.k,
+  row:o=>row(o,esc(o.n),(o.e?el(o.e):"")+(o.pe?"항상 발동":`${TT[o.tt]} ${TR[o.tr]}`)+(o.jb.length?" · "+o.jb.map(([j,l])=>`${esc(JOB[j].n)} Lv ${l}`).join(", "):o.mo.length?" · 고유 마법":""),[o.mp?["MP",o.mp]:null,o.mxd?[o.k===32?"회복":"피해",o.mn+"~"+o.mxd]:null],o.i),detail:skDetail}); },
+ job(){ listView("job",{data:[...D.job].sort((a,b)=>lvOf(a)-lvOf(b)),ph:"직업 이름·설명 검색",text:j=>j.n+" "+j.d,pass:()=>true,
+  row:j=>row(j,esc(j.n),j.cv.map(c=>esc(CAVE[c].n)).join(", "),[["얻는 곳 Lv",lvOf(j)],["Lv 20",`<span style="font-family:var(--sans)">${JE[j.id](20)}</span>`]],j.i),detail:jobDetail,note:'<p class="fine">메인 직업과 서브 직업의 효과가 함께 적용됩니다. 최대 레벨은 20 입니다.</p>'}); },
+ cave(){ listView("cave",{data:D.cave,ph:"지역·몬스터 이름 검색",text:c=>c.n+" "+c.d+" "+[...new Set([...c.ev.flatMap(e=>e.f||[]),...c.w.flat()].map(f=>MON[f.m].n))].join(" "),
+  filters:[{k:"mp",n:"지도",o:Object.entries(D.maps).map(([k,m])=>[k,m.n])},{k:"rw",n:"보상",o:[["job","직업"],["bd","건물"],["mat","재료"],["gear","장비 상자"],["item","열쇠·아이템"]]}],
+  selects:[{k:"lv",n:"모든 레벨",o:uniq(D.cave,c=>c.lv).map(l=>[l,"Lv "+l])}],sorts:[["lv","레벨 순"],["tx","수련 경험치 순"],["tg","수련 골드 순"],["fx","첫 도전 경험치 순"],["fg","첫 도전 골드 순"]],
+  pass:(c,s)=>(!s.mp||c.mp==s.mp)&&(!s.rw||c[s.rw])&&(s.lv===undefined||s.lv===""||c.lv==s.lv),
+  sort:(a,s)=>[...a].sort((x,y)=>s.sort==="lv"?x.mp-y.mp||x.lv-y.lv||x.no-y.no:(y[s.sort]||0)-(x[s.sort]||0)),
+  group:(a,s)=>s.sort!=="lv"?[["",a]]:Object.values(a.reduce((o,c)=>{const k=c.mp+"_"+c.lv;(o[k]=o[k]||[`${esc(D.maps[c.mp].n)} · Lv ${c.lv}`,[]])[1].push(c);return o},{})),
+  row:(c,s)=>row(c,esc(c.n),(s.sort!=="lv"?`<span class="tag">Lv ${c.lv}</span>`:"")+rewards(c)+(c.w.length?[...new Set(c.w.flat().map(f=>MON[f.m].n))].slice(0,4).map(esc).join(", "):""),[c.w.length?["수련 EXP/시간",nf(c.tx),s.sort==="tx"]:null,c.w.length?["골드/시간",nf(c.tg),s.sort==="tg"]:null,["첫 EXP",nf(c.fx),s.sort==="fx"],["첫 골드",nf(c.fg),s.sort==="fg"]],null),
+  detail:caveDetail,note:'<p class="fine">수련은 10분마다 50% 확률로 전투가 일어나고, 나오는 적 조합은 고르게 뽑힙니다. 표의 숫자는 모두 이겼을 때의 평균입니다.</p>'}); },
+ bld(){ listView("bld",{data:[...D.bld].sort((a,b)=>Math.min(...a.cv.map(c=>CAVE[c].lv),99)-Math.min(...b.cv.map(c=>CAVE[c].lv),99)),ph:"건물 이름·설명 검색",text:b=>b.n+" "+b.d,pass:()=>true,
+  row:b=>row(b,esc(b.n),esc(b.d.split("\n")[0]),[["얻는 곳",b.cv.length+"곳"],["건설비",nf(b.lv[0][1])]],b.i),detail:bldDetail}); },
+ guild(){ $("#out").innerHTML=`<p class="lede" style="margin-top:16px">길드원이 하루에 한 번씩 도전해 보스의 HP 를 함께 깎습니다. 한 번에 최대 5턴이고, 24시간 안에 쓰러뜨리면 성공입니다.</p>`+D.guild.map(g=>`<h2>${esc(g.n)}<small>Lv ${g.lv}, 적 ${g.e.length}마리, HP 합계 ${nf(sum(g.e,"hp"))}</small></h2><div class="list" style="padding:6px 14px">${g.e.map(f=>`<div class="foe" style="align-items:center">${pic(MON[f.m].i)}<span>${f.rb?'<span class="tag r">보스</span>':""}${lM(f.m)} <span class="muted">Lv ${f.l} · ${f.v?"전열":"후열"} · HP ${nf(f.hp)}${f.mp?" · MP "+nf(f.mp):""}</span><br><span class="gear">${[...f.w.map(lW),...f.a.map(lA),...f.k.map(lS)].join(", ")}</span>${MON[f.m].wk.length?`<br><span class="gear">약점 ${MON[f.m].wk.map(el).join("")}</span>`:""}</span></div>`).join("")}</div>`).join(""); },
+ map(id){ mapView(id); }, home(){ home(); }, rule(){ rule(); }
+};
+const stL=(m,k,l)=>m.st[k][Math.min(l,m.mx)-1], lvOf=j=>Math.min(...j.cv.map(c=>CAVE[c].lv));
+function gear(t,data,kinds,ph,nums,isW){
+  listView(t,{data,ph,text:o=>o.n+" "+o.d,filters:[{k:"k",n:"종류",o:Object.entries(kinds)},{k:"sp",n:"조건",o:[["shop","상점에서 파는 것"],["chest","보물상자"],["sp","특수 능력"]]}],sorts:[["","종류 순"],["lv","레벨 높은 순"],["pr","가격 낮은 순"]],
+   pass:(o,s)=>(!s.k||o.k==s.k)&&(!s.sp||(s.sp==="shop"?o.sh.length:s.sp==="chest"?chestOf[o.id]:spc(o))),sort:(a,s)=>s.sort==="lv"?[...a].sort((x,y)=>y.lv-x.lv):s.sort==="pr"?[...a].sort((x,y)=>x.pr-y.pr):a,
+   group:(a,s)=>s.sort?[["",a]]:Object.entries(kinds).map(([k,n])=>[n,a.filter(o=>o.k==k)]).filter(g=>g[1].length),
+   row:o=>row(o,esc(o.n),`<span class="tag">Lv ${o.lv}</span>${o.sl>1?'<span class="tag">2칸</span>':""}${spc(o)?`<span class="tag g">${spc(o)}</span>`:""}${shopNote(o,isW?"무기":"방어구")||(chestOf[o.id]?"보물상자":"")}`,nums(o),o.i),detail:o=>gearDetail(o,isW)});
+}
+const spc=o=>[o.e?D.el[o.e]+" 추가 피해":"",o.sg?o.sg.map(k=>D.el[k]).join("·")+" 내성":"",o.ar?"RES +"+o.ar:"",o.ah?"자동 HP 회복":"",o.sh0?"시작 HP 회복":"",o.sm0?"시작 MP 회복":""].filter(Boolean).join(", ");
+/* ── 지도 ── */
+function pinK(c){return c.next||c.boss?"next":c.job?"job":c.bd?"bd":c.mat?"mat":c.gear||c.item?"gear":""}
+function mapView(id){
+  const s=state("map"); if(id&&CAVE[id]){s.mp=CAVE[id].mp;s.sel=id} s.mp=s.mp||1; s.z=s.z||(innerWidth<700?.6:.8); s.f=s.f||"";
+  const m=D.maps[s.mp], cs=D.cave.filter(c=>c.mp==s.mp);
+  $("#out").innerHTML=`<div class="bar"><div class="chips" role="group" aria-label="지도 고르기">${Object.entries(D.maps).map(([k,x])=>`<button type="button" class="chip" data-mp="${k}" aria-pressed="${k==s.mp}">${esc(x.n)}</button>`).join("")}</div>
+   <select id="mf" aria-label="표시할 지역">${[["","모든 지역"],["job","직업을 얻는 곳"],["bd","건물을 얻는 곳"],["mat","재료가 나오는 곳"],["gear","장비·열쇠 상자"]].map(([v,n])=>`<option value="${v}"${s.f===v?" selected":""}>${n}</option>`).join("")}</select>
+   <button type="button" class="chip" data-z="-1" aria-label="축소">−</button><button type="button" class="chip" data-z="1" aria-label="확대">+</button><span class="count">지역 ${cs.length}곳</span></div>
+   <div class="legend"><span><i style="background:#7A4FA3"></i>직업</span><span><i style="background:#2F6E9E"></i>건물</span><span><i style="background:#2F7D55"></i>재료</span><span><i style="background:#97720b"></i>장비·열쇠 상자</span><span><i style="background:#B4465F"></i>다음 지도</span><span><i style="background:#3a444f"></i>그 밖 (숫자는 레벨)</span></div>
+   <div class="mapbox" id="mb" tabindex="0" aria-label="${esc(m.n)} 지도"><div class="mapin" id="mi" style="width:${m.w*s.z}px;height:${m.h*s.z}px"><img src="${src("map"+s.mp)}" alt="">${cs.map(c=>`<button type="button" class="pin ${pinK(c)}${s.f&&!(s.f==="gear"?c.gear||c.item:c[s.f])?" off":""}${s.sel===c.id?" sel":""}" data-pin="${c.id}" style="left:${c.px}%;top:${c.py}%" aria-label="${esc(c.n)} 레벨 ${c.lv}">${c.lv}</button>`).join("")}</div></div><div id="mc"></div>`;
+  const mb=$("#mb"); cur={t:"map",s};
+  const focus=c=>{mb.scrollLeft=c.px/100*m.w*s.z-mb.clientWidth/2;mb.scrollTop=c.py/100*m.h*s.z-mb.clientHeight/2};
+  const card=()=>{const c=CAVE[s.sel]; $("#mc").innerHTML=c&&c.mp==s.mp?`<div class="list" style="margin-top:12px"><div class="item open"><div class="detail" style="border:0"><h2 style="margin:12px 0 0"><a class="j" href="#cave/${c.id}">${esc(c.n)}</a><small>Lv ${c.lv}</small></h2><p>${rewards(c)}</p>${caveDetail(c)}</div></div></div>`:'<p class="fine">숫자를 누르면 그 지역의 정보가 아래에 나옵니다.</p>';};
+  if(s.pos&&!id){mb.scrollLeft=s.pos[0];mb.scrollTop=s.pos[1]} else focus(CAVE[s.sel]&&CAVE[s.sel].mp==s.mp?CAVE[s.sel]:cs[0]);
+  card(); mb.onscroll=()=>s.pos=[mb.scrollLeft,mb.scrollTop];
+  $("#mf").onchange=e=>{s.f=e.target.value;mapView()};
+  $$("[data-mp]").forEach(b=>b.onclick=()=>{s.mp=+b.dataset.mp;s.sel=null;s.pos=null;mapView()});
+  $$("[data-z]").forEach(b=>b.onclick=()=>{const o=s.z,cx=(mb.scrollLeft+mb.clientWidth/2)/o,cy=(mb.scrollTop+mb.clientHeight/2)/o;s.z=Math.min(1.6,Math.max(.3,+(o*(b.dataset.z>0?1.3:1/1.3)).toFixed(3)));$("#mi").style.width=m.w*s.z+"px";$("#mi").style.height=m.h*s.z+"px";mb.scrollLeft=cx*s.z-mb.clientWidth/2;mb.scrollTop=cy*s.z-mb.clientHeight/2});
+  let d=null,moved=false;
+  mb.onpointerdown=e=>{if(e.pointerType!=="mouse")return;d=[e.clientX,e.clientY,mb.scrollLeft,mb.scrollTop];moved=false};
+  mb.onpointermove=e=>{if(!d)return;const x=e.clientX-d[0],y=e.clientY-d[1];if(Math.abs(x)+Math.abs(y)>5){moved=true;mb.classList.add("drag")}if(moved){mb.scrollLeft=d[2]-x;mb.scrollTop=d[3]-y}};
+  mb.onpointerup=mb.onpointerleave=()=>{d=null;mb.classList.remove("drag")};
+  $("#mi").onclick=e=>{const p=e.target.closest("[data-pin]");if(!p||moved)return;s.sel=p.dataset.pin;$$(".pin.sel").forEach(x=>x.classList.remove("sel"));p.classList.add("sel");card()};
+}
+/* ── 홈 ── */
+function home(){
+  const imgs=a=>`<span class="strip">${a.map(i=>`<img src="${src(i)}" alt="">`).join("")}</span>`, pick=(a,n)=>a.filter((_,i)=>i%Math.ceil(a.length/n)===0).map(x=>x.i);
+  const c=(t,n,k,d,im)=>`<a class="card" href="#${t}"><b>${n}<i>${k}</i></b><span>${d}</span>${im?imgs(im):""}</a>`;
+  $("#out").innerHTML=`<div class="cards">
+   ${c("mon","몬스터",D.mon.length,"레벨별 능력치, 속성, 만나는 곳",pick(D.mon,5))}${c("wep","무기",D.wep.length,"피해, 가격, 파는 상점",pick(D.wep,5))}${c("arm","방어구",D.arm.length,"능력치, 내성, 파는 상점",pick(D.arm,5))}
+   ${c("sk","마법",D.sk.length,"MP, 위력, 배우는 직업",pick(D.sk,5))}${c("job","직업",D.job.length,"효과, 얻는 지역, 필요 경험치",pick(D.job,5))}${c("bld","건물·상점",D.bld.length,"효과, 비용, 파는 물건",pick(D.bld,5))}
+   ${c("cave","지역",D.cave.length,"나오는 적과 장비, 상자, 수련 효율")}${c("map","지도",2,"귀환의 땅과 황금빛 모래벌판")}${c("guild","토벌 보스",D.guild.length,"길드 보스의 HP 와 장비")}${c("rule","원리","","피해 계산, 성장, 보상, 강화")}</div>
+   <h2>빨리 찾기</h2><div class="cards">
+   <a class="card" href="#cave" data-go="cave:sort=tx"><b>수련 경험치가 많은 곳</b><span>지역을 시간당 경험치 순으로 봅니다.</span></a>
+   <a class="card" href="#cave" data-go="cave:sort=tg"><b>수련 골드가 많은 곳</b><span>지역을 시간당 골드 순으로 봅니다.</span></a>
+   <a class="card" href="#cave" data-go="cave:rw=gear"><b>장비 상자가 있는 곳</b><span>보물상자에서 무기나 방어구가 나옵니다.</span></a>
+   <a class="card" href="#wep" data-go="wep:sp=sp"><b>속성 무기</b><span>추가 속성 피해가 붙은 무기만 봅니다.</span></a></div>`;
+}
+/* ── 원리 ── */
+function rule(){
+  const g=D.grow, OK='<span class="tag g">기록과 일치</span>', RD='<span class="tag">코드에서 읽음</span>';
+  const f=(t,b)=>fold(t,b);
+  $("#out").innerHTML=`<p class="lede" style="margin-top:16px">게임 코드에서 읽은 계산식입니다. ${OK} 는 실제 전투·모험 기록으로 맞춰 본 것이고, ${RD} 은 아직 기록으로 맞춰 보지 못한 것입니다. 줄을 누르면 자세히 나옵니다.</p>
+  ${blk("전투",
+   f(`물리 피해 = 무기 피해 + ATK - 상대 DEF ${OK}`,`<ol><li>무기의 최소~최대 사이에서 하나를 뽑아 ATK 와 직업 보너스를 더합니다.</li><li>상대 DEF 를 뺍니다. 최소 1 은 들어갑니다.</li><li>방패를 쓴 상대는 자기 차례가 다시 올 때까지 방패 방어만큼 더 줄여 받습니다. 이때는 0 이 될 수 있습니다.</li><li>광폭은 HP 가 절반 이하일 때 주는 피해가 130%, 받는 피해가 120% 가 됩니다.</li><li>여러 명을 치면 순서대로 100, 80, 60, 40, 20% 로 약해집니다.</li></ol><p class="fine">피해 3,204건 가운데 3,143건이 계산한 범위에 들었습니다. 나머지는 대부분 방패를 든 적이었습니다.</p>`)+
+   f(`마법 피해 = 위력 + MAG - 상대 RES ${RD}`,`<p>최소 1 은 들어갑니다. 약점이면 1.5배, 내성이면 0.5배, 무효면 0 입니다. 회복은 위력 + HEAL 입니다.</p>`)+
+   f(`속성 무기의 추가 피해는 따로 계산 ${RD}`,`<p>위력은 무기 레벨과 같습니다. 약점 1.5배, 내성 0.5배, 무효 0 이 적용됩니다.</p>`)+
+   f(`상태이상 성공률 = 50% + 레벨 차 × 5% + (MAG - RES) × 2% ${RD}`,`<p>0% 와 95% 사이로 잘립니다.</p>`)+
+   f("전열과 후열, 무기의 사거리","<ul><li>후열은 적의 공격을 덜 받지만 활, 창, 마법으로만 공격할 수 있습니다.</li><li>활은 전열에 동료가 있을 때 후열에서만 쓸 수 있습니다.</li><li>관통은 맞은 적의 바로 뒤까지, 전체는 대상 줄 모두에게 들어갑니다.</li><li>SPD 가 높을수록 먼저 움직입니다. 무거운 장비는 SPD 를 깎습니다.</li></ul>")+
+   f("속성 상성","<p>약점은 피해가 늘고 내성은 줄고 무효는 받지 않습니다. 장비로 얻은 내성과 약점은 서로 지워지지만, 몬스터가 타고난 상성은 장비로 지울 수 없습니다.</p>")+
+   f(`승부가 나지 않으면 15턴, 강적은 30턴에 끝 ${RD}`,`<p>길드 토벌은 5턴입니다.</p>`))}
+  ${blk("몬스터 성장",
+   f(`HP 와 MP 를 포함한 능력치 표 ${OK}`,`<p>적 975마리의 HP 와 MP 를 기록과 맞춰 972마리가 같았습니다. 최대 레벨은 20 + ★ × 10 입니다. 능력치마다 초반에 크는 형, 후반에 크는 형이 따로 있습니다.</p>`)+
+   f(`레벨업마다 카드를 쓰고, 랭크가 높을수록 적게 듦 ${OK}`,`<p>★1 몬스터가 그 레벨이 될 때 쓰는 장수이고, 괄호는 Lv 1 부터 모두 더한 장수입니다. 저장된 몬스터 8마리의 카드 사용량이 모두 이 표와 같았습니다.</p>`+tbl(["Lv",...D.rk],[2,5,10,15,20,25,30].map(l=>[l,...D.rk.map((_,r)=>{const n=g["1_"+r]?.need;return n?`${n[l-1]} (${nf(n.slice(1,l).reduce((a,b)=>a+b,0))})`:"-"})])))+
+   f(`출격 코스트: S+ 8, S 6, A 4, B 3, C 2 ${RD}`,`<p>지역마다 코스트 합계의 상한이 있고, 지금 있는 지역은 모두 14 입니다. 비행·언데드·광폭·물리 반사가 있으면 랭크가 A 이상으로 올라가 코스트도 늘어납니다.</p>`))}
+  ${blk("보상",
+   f(`경험치는 정해진 값, 강적이 나오는 전투는 10배 ${OK}`,`<p>성공한 모험 86건의 경험치 합계가 모두 같았습니다. 실패하면 받지 못합니다.</p>`)+
+   f(`골드는 정해진 값에서 조금 흔들림 ${OK}`,`<p>수련 기록 61건이 모두 계산값의 0.8~1.2배였습니다. 강적이어도 골드는 10배가 되지 않습니다.</p>`)+
+   f(`몬스터 카드는 전투마다 최대 1장 ${RD}`,`<p>쓰러뜨린 적마다 차례로 뽑습니다. S+ 2.8%, S 5.5%, A 8%, B 13%, C 22% 이고 한 장이 나오면 멈춥니다.</p>`)+
+   f(`이벤트 확률은 100, 80, 50, 30, 10, 4, 1.5, 0.2% 가운데 하나 ${RD}`,`<p>지역 화면의 % 표시가 이것입니다. 표시가 없으면 항상 일어납니다.</p>`))}
+  ${blk("모험 시간",
+   f(`첫 도전은 바로 결과, 클리어한 곳의 재탐험은 이벤트마다 10분 ${RD}`,`<p>같은 지역의 재도전은 하루에 한 번이고, 기도 20 을 쓰면 다시 할 수 있습니다.</p>`)+
+   f(`수련은 10분마다 50% 확률로 전투, 최대 12시간 ${OK}`,`<p>기록에서 2시간 수련의 전투는 3~9번이었습니다. 재료가 나오는 지역은 20분마다 1/18 확률로 재료를 얻습니다.</p>`))}
+  ${blk("장비",
+   f(`무기 수치는 종류와 레벨로 정해짐 ${OK}`,tbl(["종류","Lv 1","Lv 10","Lv 18","SPD","칸"],Object.entries(D.wk).map(([k,n])=>[n,...[1,10,18].map(l=>wv(+k,l)),{10:0,11:-1,12:-5,13:-4,14:-1,15:-3,16:-3}[k],k==12?2:1])))+
+   f(`방어구 수치 ${OK}`,tbl(["종류","Lv 1","Lv 10","Lv 18","SPD","칸"],Object.entries(D.ak).map(([k,n])=>[n,...[1,10,18].map(l=>av(+k,l)),{10:0,11:-6,12:0,13:-1,14:-2}[k],k==11?2:1])))+
+   f(`가격은 레벨과 종류, 붙은 능력으로 정해짐 ${OK}`,`<p>방어구 상점 Lv 1 화면의 7종과 가격, 능력치가 모두 같았습니다. 무기 가격은 같은 식으로 낸 값이고 화면으로는 아직 맞춰 보지 못했습니다.</p>`)+
+   f(`판매가는 구매가의 1/5 ${RD}`,`<p>나누어떨어지지 않으면 소수점 아래를 버립니다.</p>`)+
+   f(`강화 재료는 강화 단계까지 같은 장비 ${RD}`,`<p>한 번 할 때마다 새 능력이 하나 붙고, 같은 능력은 3단계까지 오릅니다. 방어 무시는 단계마다 10%, 첫 타격과 빈사 피해는 15% × 단계 + 15%, 물리 반사는 30% × 단계 + 10%, 마법 MP 절감은 10% × 단계 + 5% 입니다.</p>`))}
+  ${blk("몬스터 모으기",
+   f("몬스터 카드를 노린다면 재탐험, 전투를 반복하려면 수련","<p>재탐험은 상자와 정해진 적을 다시 만나고, 수련은 정한 시간 동안 전투만 이어집니다.</p>")+
+   f(`융합은 같은 랭크끼리, 재료 카드의 절반을 넘김 ${RD}`,`<p>재료 몬스터는 사라집니다. 누적 카드가 2장 이상이어야 재료로 쓸 수 있습니다.</p>`)+
+   f(`연성소 하루 카드: C 12, B 9, A 7 ${RD}`,`<p>연성소 레벨 1 기준입니다. 레벨 2 는 1.5배, 3 은 2배, 4 는 3배입니다.</p>`))}`;
+}
+const F=Math.floor;
+function wv(k,l){const n=l-1;return ({10:[l+1,l+4],11:[l+2,l+6],12:[F(5*n/4)+5,F(3*n/2)+11],13:[F(n/2)+2,2*n+9],14:[l+1,l+5],15:[F(9*n/10)+3,F(9*n/10)+6],16:[F(n/2)+1,F(n/2)+3]}[k]).join("~")+(k===16?` / MAG +${F(n/2)+2}`:"")}
+function av(k,l){const n=l-1;return {10:`MP ${l+3}, RES ${F(n/2)+2}`,11:`HP ${2*n+12}, DEF ${F(n/2)+2}`,12:`HP ${2*n+8}`,13:`HP ${F(n/5)+1}, DEF ${F(n/3)+2}`,14:`방패 ${F(n/2)+4}`}[k]}
+
+/* ── 이동과 조작 ── */
+function go(){
+  const [t,id]=decodeURIComponent(location.hash.slice(1)||"home").split("/"), v=V[t]?t:"home";
+  $("#tabs").innerHTML=TABS.map(([k,n])=>`<a href="#${k}"${k===v?' aria-current="page"':""}>${n}</a>`).join("");
+  document.title=(v==="home"?"":TABS.find(x=>x[0]===v)[1]+" · ")+"LostWorld2 도감";
+  const s=state(v);
+  if(id&&v!=="map"){ for(const k in s) if(!["lv","sort"].includes(k)||v==="cave") delete s[k]; s.q=""; s.open=id; s.dl=null; }
+  cur=null; V[v](id);
+  const a=$('#tabs [aria-current]'); if(a) a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.clientWidth/2+a.offsetWidth/2;
+  if(id&&v!=="map"){ const e=$$(".item").find(x=>x.dataset.id===id); if(e) e.scrollIntoView({block:"start"}); } else scrollTo(0,0);
+}
+addEventListener("hashchange",go);
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]"); if(g){const [t,kv]=g.dataset.go.split(":"),[k,v]=kv.split("=");S[t]={q:"",open:null,[k]:v}}
+  if(!cur?.cfg) return;
+  const c=e.target.closest(".chip[data-f]"); if(c){cur.s[c.dataset.f]=c.dataset.v;$$(`.chip[data-f="${c.dataset.f}"]`).forEach(b=>b.setAttribute("aria-pressed",b===c));cur.draw();return}
+  const r=e.target.closest(".row"); if(r){const it=r.parentNode,id=it.dataset.id,same=cur.s.open===id;cur.s.open=same?null:id;cur.s.dl=null;
+    $$(".item.open").forEach(x=>{x.classList.remove("open");x.querySelector(".detail")?.remove();x.querySelector(".row").setAttribute("aria-expanded","false")});
+    if(!same){it.classList.add("open");r.setAttribute("aria-expanded","true");it.insertAdjacentHTML("beforeend",`<div class="detail">${cur.cfg.detail(cur.cfg.data.find(o=>o.id===id),cur.s)}</div>`);
+      const y=it.getBoundingClientRect().top;if(y<60)it.scrollIntoView({block:"start"})}
+    history.replaceState(null,"",same?"#"+cur.t:"#"+cur.t+"/"+encodeURIComponent(id))}
+});
+document.addEventListener("input",e=>{
+  if(!cur?.cfg) return; const t=e.target;
+  if(t.id==="q"){cur.s.q=t.value;cur.draw()}
+  if(t.id==="lv"){cur.s.lv=+t.value;cur.s.dl=null;t.nextElementSibling.textContent=t.value;cur.draw()}
+  if(t.dataset.lv){cur.s.dl=+t.value;const d=t.closest(".detail"),o=$$("details",d).map(x=>x.open);d.innerHTML=cur.cfg.detail(MON[t.dataset.lv],cur.s);$$("details",d).forEach((x,i)=>x.open=o[i]);$(`[data-lv="${t.dataset.lv}"]`,d).focus()}
+});
+document.addEventListener("change",e=>{if(cur?.cfg&&e.target.matches("select[data-f]")){cur.s[e.target.dataset.f]=e.target.value;cur.draw()}});
+$("#foot").textContent=`LostWorld2 ${D.ver} 기준입니다. 게임이 업데이트되면 수치가 달라질 수 있습니다. 게임의 이름과 그림은 TownSoft 의 것이며, 이 도감은 개인이 만든 비공식 자료입니다.`;
+go();
+</script>
+</body>
+</html>
