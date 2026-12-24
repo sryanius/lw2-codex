@@ -152,8 +152,17 @@ function logTxt(L,us,es){
 }
 
 /* ── 내 세이브 ── */
-const upBox=()=>`<div class="up" id="up"><p><b>세이브 파일을 고르거나 여기로 끌어다 놓으세요.</b></p><p class="fine">휴대폰의 <code>Android/data/com.TownSoft.LostWorld2/files</code> 폴더를 묶은 zip 이나 tar, 또는 그 안의 .data 파일들을 받습니다.</p>
+const upBox=()=>`<div class="up" id="up"><p><b>세이브 파일을 고르거나 여기로 끌어다 놓으세요.</b></p><p class="fine">휴대폰의 <code>Android/data/com.TownSoft.LostWorld2/files</code> 폴더를 통째로 고르거나, 그 폴더를 묶은 zip 이나 tar, 또는 그 안의 .data 파일들을 고르면 됩니다.</p>
   <p><label class="btn">파일 고르기<input type="file" id="f1" multiple></label> <label class="btn alt" id="fdl">폴더 고르기<input type="file" id="f2" webkitdirectory multiple></label></p><p class="fine">파일은 이 브라우저 안에서 읽습니다. 구글로 로그인했을 때만 읽은 내용을 내 계정에 저장합니다. 이용자 번호와 길드, 채팅 정보는 읽지 않습니다.</p><p id="um" role="status"></p></div>`;
+/* 휴대폰에서 세이브 꺼내기 (adb) */
+const APATH="/sdcard/Android/data/com.TownSoft.LostWorld2/files", howTo=()=>`<div class="how"><p class="fine">처음 한 번만 1번과 2번을 준비하면, 그 뒤로는 3번과 4번만 하면 됩니다. 안드로이드가 다른 앱의 폴더를 막아서 휴대폰만으로는 꺼낼 수 없고 PC 가 필요합니다.</p><ol>
+  <li><b>PC 에 adb 를 설치합니다</b> <span class="muted">(한 번만)</span><pre>winget install --id Google.PlatformTools -e</pre><p class="fine">윈도의 PowerShell 이나 명령 프롬프트에 붙여 넣습니다. 설치한 뒤에는 창을 새로 열어야 <code>adb</code> 가 실행됩니다.</p></li>
+  <li><b>휴대폰을 무선으로 연결합니다</b> <span class="muted">(PC 와 같은 와이파이)</span><p>휴대폰에서 설정, 개발자 옵션, 무선 디버깅을 켜고 「페어링 코드로 기기 페어링」을 누르면 IP 주소와 포트, 6자리 코드가 나옵니다. 아래 숫자를 그 값으로 바꿔 입력합니다.</p><pre>adb pair 192.168.0.10:41234 123456</pre><p>연결됐는지 확인합니다. 목록에 <code>device</code> 라고 나오면 됩니다.</p><pre>adb devices</pre>
+   ${fold("개발자 옵션이 안 보일 때","<p>설정, 휴대전화 정보, 소프트웨어 정보에서 「빌드번호」를 7번 연달아 누르면 설정 맨 아래에 개발자 옵션이 생깁니다. 갤럭시가 아니면 메뉴 이름이 조금 다를 수 있습니다.</p>")}
+   ${fold("목록에 휴대폰이 안 나올 때",'<p>무선 디버깅 화면에 적힌 IP 주소와 포트로 직접 연결합니다. 페어링 창의 포트와는 다른 숫자입니다.</p><pre>adb connect 192.168.0.10:38099</pre><p>그래도 안 되면 VPN 이나 광고 차단 앱을 끄고, PC 와 휴대폰이 같은 와이파이인지 확인합니다. 휴대폰을 다시 켜거나 무선 디버깅을 껐다 켜면 포트가 바뀝니다.</p>')}</li>
+  <li><b>세이브를 받습니다</b><pre>adb pull ${APATH}</pre><p class="fine">명령을 입력한 폴더 안에 <code>files</code> 폴더가 생깁니다. 전에 받은 <code>files</code> 폴더가 있으면 먼저 지우세요. 그대로 덮어 받으면 이미 판 장비까지 남아서 가진 것으로 나옵니다.</p>
+   ${fold("Permission denied 라고 나오며 멈출 때",`<p>게임이 강제로 종료된 적이 있으면 읽을 수 없는 기록 파일이 섞여 멈출 수 있습니다. 필요한 폴더만 따로 받으면 됩니다.</p><pre>mkdir lw2save\n${["Monster","Card","Party","Building","Job","Map"].map(x=>`adb pull ${APATH}/${x} lw2save`).join("\n")}</pre><p>이때는 <code>lw2save</code> 폴더를 고릅니다.</p>`)}</li>
+  <li><b>위의 「폴더 고르기」로 <code>files</code> 폴더를 고릅니다</b><p class="fine">브라우저가 업로드할지 물어도 파일은 이 브라우저 안에서만 읽습니다. 구글로 로그인해 두면 다른 기기에서는 파일 없이 볼 수 있습니다.</p></li></ol></div>`;
 /* 구글 계정: 나중에 읽은 세이브가 이긴다 */
 const CL={t:"",bad:0}, cTell=(t,bad)=>{CL.t=t;CL.bad=bad?1:0;const e=$("#cm");if(e){e.textContent=t;e.className=bad?"warn":"fine"}};
 const cErr=e=>e instanceof TypeError?"인터넷 연결을 확인해 주세요":e.message;
@@ -166,7 +175,7 @@ function bindUp(){
   const u=$("#up"); u.ondragover=e=>{e.preventDefault();u.classList.add("on")}; u.ondragleave=()=>u.classList.remove("on"); u.ondrop=e=>{e.preventDefault();u.classList.remove("on");go([...e.dataTransfer.files])};
 }
 function save(){
-  const S=SAVE.d; if(!S){ $("#out").innerHTML=`<p class="lede" style="margin-top:16px">세이브를 읽으면 가진 몬스터의 실제 능력치와 지금 파티로 이길 수 있는 지역을 보여 줍니다. 계산기와 시뮬에서도 바로 불러올 수 있습니다.</p>${upBox()}${cloudBox()}`; bindUp(); return; }
+  const S=SAVE.d; if(!S){ $("#out").innerHTML=`<p class="lede" style="margin-top:16px">세이브를 읽으면 가진 몬스터의 실제 능력치와 지금 파티로 이길 수 있는 지역을 보여 줍니다. 계산기와 시뮬에서도 바로 불러올 수 있습니다.</p>${upBox()}${cloudBox()}${blk("휴대폰에서 세이브 꺼내는 법 (adb)",howTo())}`; bindUp(); return; }
   const my=mine(), us=my.map(saveUnit), own=new Set(my.map(x=>x.m)), caves=S.map.flatMap(m=>m.caves).filter(c=>CAVE[c[0]]), clr=caves.filter(c=>c[1]).map(c=>CAVE[c[0]]), todo=caves.filter(c=>!c[1]).map(c=>CAVE[c[0]]);
   const worn=new Set(my.flatMap(x=>x.eq.map(e=>e[1]))), free=Object.entries(S.card).filter(([i,c])=>!worn.has(i)&&(c.t==="w"?WEP:ARM)[c.id]).map(x=>x[1]);
   const up=x=>{const m=MON[x.m],g=D.grow[m.gr+"_"+m.r];return x.l>=m.mx?null:[g.need[x.l],g.gold[x.l-1]]};
@@ -177,7 +186,7 @@ function save(){
    ${blk("건물",S.bld.filter(b=>BLD[b.id]).map(b=>`${lB(b.id)} <span class="muted">Lv ${b.l}${b.up?" (레벨업 중)":""}</span>`).join(", "))}
    ${blk("안 쓰는 장비",free.length?`<p>${free.map(c=>linkOf(c.t,c.id)+(c.en.length?` <span class="fine">${enTxt(Object.fromEntries(c.en))}</span>`:"")).join(", ")}</p>`:"")}
    ${blk("지역",fold(`발견했지만 아직 클리어하지 않은 곳 ${todo.length}곳`,`<ul>${todo.sort((a,b)=>a.lv-b.lv).map(c=>`<li>${lC(c.id)} <span class="muted">Lv ${c.lv}</span> ${rewards(c)}</li>`).join("")}</ul>`)+fold(`클리어한 곳 ${clr.length}곳`,`<p>${clr.sort((a,b)=>a.lv-b.lv).map(c=>`${lC(c.id)} <span class="muted">Lv ${c.lv}</span>`).join(", ")}</p>`))}
-   ${cloudBox()}${blk("세이브 바꾸기",`<p class="fine">${new Date(S.at).toLocaleString("ko-KR")} 에 읽은 내용이며 ${LW2Cloud.signedIn()?"이 브라우저와 구글 계정에":"이 브라우저에만"} 남아 있습니다.${S.bad?` 읽지 못한 파일이 ${S.bad}개 있습니다.`:""} <button type="button" class="chip" data-act="wipe">${LW2Cloud.signedIn()?"이 기기와 계정에서 지우기":"지우기"}</button></p>${upBox()}`)}`;
+   ${cloudBox()}${blk("세이브 바꾸기",`<p class="fine">${new Date(S.at).toLocaleString("ko-KR")} 에 읽은 내용이며 ${LW2Cloud.signedIn()?"이 브라우저와 구글 계정에":"이 브라우저에만"} 남아 있습니다.${S.bad?` 읽지 못한 파일이 ${S.bad}개 있습니다.`:""} <button type="button" class="chip" data-act="wipe">${LW2Cloud.signedIn()?"이 기기와 계정에서 지우기":"지우기"}</button></p>${upBox()}${fold("휴대폰에서 세이브 꺼내는 법 (adb)",howTo())}`)}`;
   bindUp();
 }
 function scan(i){
