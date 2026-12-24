@@ -143,6 +143,7 @@ tr.on td{background:var(--slot);color:var(--ink)}
 .en summary{cursor:pointer;font-size:12px;padding:3px 0} .en summary b{color:var(--good);font-weight:500} .en div{display:flex;flex-wrap:wrap;gap:6px 14px;padding:2px 0 6px} .en label{display:inline-flex;align-items:center;gap:6px}
 .stt .df{display:block;font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--good)} .stt.sum{margin-top:16px} .stt.sum div{background:var(--surface);border:1px solid var(--line)}
 .warn{color:var(--c-mon)} .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.ps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px} .ps select{width:100%} .fd.wide+.fd.wide{margin-top:8px}
 .pt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:8px;align-items:start}
 .mb{border:1px solid var(--line);border-radius:8px;background:var(--raised)} .mb.plain{border:0;background:none}
 .mb>summary{display:grid;grid-template-columns:46px minmax(0,1fr) 16px;gap:12px;align-items:center;padding:8px 12px;cursor:pointer;list-style:none} .mb>summary::-webkit-details-marker{display:none} .mb>summary::after{content:"▾";color:var(--faint)} .mb[open]>summary::after{content:"▴"}
@@ -162,6 +163,7 @@ tr.on td{background:var(--slot);color:var(--ink)}
   .detail{padding:2px 10px 14px}
   .blk{padding:10px 12px}
   .chip{padding:7px 12px}
+  .ps{grid-template-columns:repeat(2,minmax(0,1fr))}
   input[type=search],select{padding:9px 11px;font-size:16px}
   .lvbox{width:100%} .lvbox input{flex:1}
   details.f>summary{min-height:40px;padding:8px 0}
@@ -181,6 +183,7 @@ tr.on td{background:var(--slot);color:var(--ink)}
 </div>
 <script src="data.js"></script>
 <script src="engine.js"></script>
+<script src="fit.js"></script>
 <script src="save.js"></script>
 <script src="cloud.js"></script>
 <script>
@@ -436,7 +439,7 @@ function rule(){
   ${blk("보상",
    f(`경험치는 정해진 값, 강적이 나오는 전투는 10배 ${OK}`,`<p>성공한 모험 86건의 경험치 합계가 모두 같았습니다. 실패하면 받지 못합니다.</p>`)+
    f(`골드는 정해진 값에서 조금 흔들림 ${OK}`,`<p>수련 기록 61건이 모두 계산값의 0.8~1.2배였습니다. 강적이어도 골드는 10배가 되지 않습니다.</p>`)+
-   f(`몬스터 카드는 전투마다 최대 1장 ${RD}`,`<p>쓰러뜨린 적마다 차례로 뽑습니다. S+ 2.8%, S 5.5%, A 8%, B 13%, C 22% 이고 한 장이 나오면 멈춥니다.</p>`)+
+   f(`몬스터 카드는 전투마다 최대 1장 ${OK}`,`<p>쓰러뜨린 적마다 차례로 뽑습니다. S+ 2.8%, S 5.5%, A 8%, B 13%, C 22% 이고 한 장이 나오면 멈춥니다.</p><p class="fine">이긴 전투 531번에서 예상은 173장, 실제는 166장이었고 한 전투에 두 장이 나온 적은 없습니다. 기록에는 B 와 C 랭크가 대부분이라 S+, S, A 의 확률은 맞춰 보지 못했습니다.</p>`)+
    f(`이벤트 확률은 100, 80, 50, 30, 10, 4, 1.5, 0.2% 가운데 하나 ${RD}`,`<p>지역 화면의 % 표시가 이것입니다. 표시가 없으면 항상 일어납니다.</p>`))}
   ${blk("모험 시간",
    f(`첫 도전은 바로 결과, 클리어한 곳의 재탐험은 이벤트마다 10분 ${RD}`,`<p>같은 지역의 재도전은 하루에 한 번이고, 기도 20 을 쓰면 다시 할 수 있습니다.</p>`)+
