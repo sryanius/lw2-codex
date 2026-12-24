@@ -136,6 +136,22 @@ tr.on td{background:var(--slot);color:var(--ink)}
 .stt em{font-style:normal;display:block;font-size:11px;color:var(--faint)}
 .stt b{font-family:var(--mono);font-weight:500;font-size:16px;color:var(--ink)}
 .foot{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--faint);max-width:76ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 14px;align-items:start}
+.ed{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 12px;margin:0 0 8px}
+.fd{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);min-width:0} .fd.wide{grid-column:1/-1}
+.fd select{width:100%} .slots .sl{display:grid;gap:4px}
+.en summary{cursor:pointer;font-size:12px;padding:3px 0} .en summary b{color:var(--good);font-weight:500} .en div{display:flex;flex-wrap:wrap;gap:6px 14px;padding:2px 0 6px} .en label{display:inline-flex;align-items:center;gap:6px}
+.stt .df{display:block;font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--good)} .stt.sum{margin-top:16px} .stt.sum div{background:var(--surface);border:1px solid var(--line)}
+.warn{color:var(--c-mon)} .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.pt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:8px;align-items:start}
+.mb{border:1px solid var(--line);border-radius:8px;background:var(--raised)} .mb.plain{border:0;background:none}
+.mb>summary{display:grid;grid-template-columns:46px minmax(0,1fr) 16px;gap:12px;align-items:center;padding:8px 12px;cursor:pointer;list-style:none} .mb>summary::-webkit-details-marker{display:none} .mb>summary::after{content:"▾";color:var(--faint)} .mb[open]>summary::after{content:"▴"}
+.mb>.in{padding:10px 12px;border-top:1px dashed var(--line)}
+.big{font-family:var(--serif);font-size:26px;color:var(--ink);margin:0 0 4px} .big.g{color:var(--good)} .big.y{color:var(--c-item)} .big.r{color:var(--c-mon)}
+.blk h4{margin:12px 0 2px;font-size:13px;color:var(--ink)} .tn{margin:8px 0 2px!important;font-size:12px;color:var(--faint)} .lg{list-style:none;padding:0!important} .lg li{margin:0;padding:2px 0;border-top:1px dotted var(--line)} .fo{color:var(--c-mon)}
+.up{border:1.5px dashed var(--line);border-radius:10px;padding:18px;text-align:center;background:var(--surface);margin-top:14px} .up.on{border-color:var(--accent);background:var(--raised)} .up code{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+.btn{display:inline-block;padding:9px 18px;border-radius:8px;background:var(--accent);color:var(--on-accent);cursor:pointer;font-weight:500} .btn.alt{background:none;color:var(--accent);border:1px solid var(--accent)} .btn input{position:absolute;opacity:0;width:1px;height:1px} .btn:focus-within{outline:2px solid var(--accent);outline-offset:2px} .btn[hidden]{display:none}
+.chip:disabled{opacity:.45;cursor:default}
 @media (max-width:700px){
   .wrap{padding:0 12px 60px}
   .mast{padding:22px 0 12px}
@@ -164,6 +180,8 @@ tr.on td{background:var(--slot);color:var(--ink)}
   <footer class="foot" id="foot"></footer>
 </div>
 <script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="save.js"></script>
 <script>
 "use strict";
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -381,7 +399,8 @@ function mapView(id){
 function home(){
   const imgs=a=>`<span class="strip">${a.map(i=>`<img src="${src(i)}" alt="">`).join("")}</span>`, pick=(a,n)=>a.filter((_,i)=>i%Math.ceil(a.length/n)===0).map(x=>x.i);
   const c=(t,n,k,d,im)=>`<a class="card" href="#${t}"><b>${n}<i>${k}</i></b><span>${d}</span>${im?imgs(im):""}</a>`;
-  $("#out").innerHTML=`<div class="cards">
+  $("#out").innerHTML=`<div class="cards">${c("save","내 세이브","","가진 몬스터의 실제 능력치와 갈 수 있는 지역")}${c("calc","계산기","","장비·직업을 바꿔 능력치와 피해 계산")}${c("sim","시뮬","","파티 네 마리로 지역과 토벌 보스 도전")}</div>
+   <h2>자료</h2><div class="cards" style="margin-top:0">
    ${c("mon","몬스터",D.mon.length,"레벨별 능력치, 속성, 만나는 곳",pick(D.mon,5))}${c("wep","무기",D.wep.length,"피해, 가격, 파는 상점",pick(D.wep,5))}${c("arm","방어구",D.arm.length,"능력치, 내성, 파는 상점",pick(D.arm,5))}
    ${c("sk","마법",D.sk.length,"MP, 위력, 배우는 직업",pick(D.sk,5))}${c("job","직업",D.job.length,"효과, 얻는 지역, 필요 경험치",pick(D.job,5))}${c("bld","건물·상점",D.bld.length,"효과, 비용, 파는 물건",pick(D.bld,5))}
    ${c("cave","지역",D.cave.length,"나오는 적과 장비, 상자, 수련 효율")}${c("map","지도",2,"귀환의 땅과 황금빛 모래벌판")}${c("guild","토벌 보스",D.guild.length,"길드 보스의 HP 와 장비")}${c("rule","원리","","피해 계산, 성장, 보상, 강화")}</div>
@@ -397,11 +416,16 @@ function rule(){
   const f=(t,b)=>fold(t,b);
   $("#out").innerHTML=`<p class="lede" style="margin-top:16px">게임 코드에서 읽은 계산식입니다. ${OK} 는 실제 전투·모험 기록으로 맞춰 본 것이고, ${RD} 은 아직 기록으로 맞춰 보지 못한 것입니다. 줄을 누르면 자세히 나옵니다.</p>
   ${blk("전투",
-   f(`물리 피해 = 무기 피해 + ATK - 상대 DEF ${OK}`,`<ol><li>무기의 최소~최대 사이에서 하나를 뽑아 ATK 와 직업 보너스를 더합니다.</li><li>상대 DEF 를 뺍니다. 최소 1 은 들어갑니다.</li><li>방패를 쓴 상대는 자기 차례가 다시 올 때까지 방패 방어만큼 더 줄여 받습니다. 이때는 0 이 될 수 있습니다.</li><li>광폭은 HP 가 절반 이하일 때 주는 피해가 130%, 받는 피해가 120% 가 됩니다.</li><li>여러 명을 치면 순서대로 100, 80, 60, 40, 20% 로 약해집니다.</li></ol><p class="fine">피해 3,204건 가운데 3,143건이 계산한 범위에 들었습니다. 나머지는 대부분 방패를 든 적이었습니다.</p>`)+
+   f(`물리 피해 = 무기 피해 + ATK - 상대 DEF ${OK}`,`<ol><li>무기의 최소~최대 사이에서 하나를 뽑아 ATK 와 직업 보너스를 더합니다. 표시된 최대값은 나오지 않습니다. 5~9 라면 실제로는 5~8 입니다.</li><li>상대 DEF 를 뺍니다. 최소 1 은 들어갑니다.</li><li>방패를 쓴 상대는 자기 차례가 다시 올 때까지 방패 방어만큼 더 줄여 받습니다. 이때는 0 이 될 수 있습니다.</li><li>광폭은 HP 가 절반 이하일 때 주는 피해가 130%, 받는 피해가 120% 가 됩니다.</li><li>여러 명을 치면 순서대로 100, 80, 60, 40, 20% 로 약해집니다.</li></ol><p class="fine">피해 3,204건 가운데 3,143건이 계산한 범위에 들었습니다. 나머지는 대부분 방패를 든 적이었습니다.</p>`)+
+   f(`카드는 끼운 순서대로 돌아가며 사용 ${OK}`,`<ol><li>회복 마법은 가장 많이 다친 동료의 HP 가 50% 이하일 때 먼저 씁니다.</li><li>그 밖의 무기, 공격 마법, 방패는 1번 카드부터 차례마다 하나씩 돌아가며 씁니다. MP 가 모자라거나 닿는 적이 없으면 다음 카드로 넘어갑니다.</li></ol><p class="fine">적이 고른 카드 1,674번이 모두 이 규칙과 같았습니다.</p>`)+
+   f(`적은 살아 있는 전열부터 공격 ${OK}`,`<p>전열이 여럿이면 그 가운데 하나를 무작위로 고르고, 전열이 없으면 후열을 고릅니다. 적의 공격 1,427번이 모두 이 규칙과 같았습니다.</p>`)+
+   f(`내 몬스터는 직업에 따라 노리는 적이 다름 ${RD}`,`<p>활과 창은 앞뒤를 가리지 않고 고릅니다. 궁수는 활로 후열을, 도적은 단검으로 HP 가 가장 적은 적을, 추적자는 앞서 때린 적을 먼저 노립니다.</p>`)+
+   f(`SPD 가 같으면 적이 먼저 ${OK}`,`<p>차례는 매 턴 SPD 가 높은 순서로 정해집니다.</p>`)+
+   f(`한 모험 안에서는 HP 와 MP 가 이어짐 ${OK}`,`<p>전투가 끝나도 회복되지 않고, 쓰러진 몬스터는 그 모험이 끝날 때까지 일어나지 못합니다. 기록 1,666건에서 전투 사이의 HP 변화는 없었습니다.</p>`)+
    f(`마법 피해 = 위력 + MAG - 상대 RES ${RD}`,`<p>최소 1 은 들어갑니다. 약점이면 1.5배, 내성이면 0.5배, 무효면 0 입니다. 회복은 위력 + HEAL 입니다.</p>`)+
    f(`속성 무기의 추가 피해는 따로 계산 ${RD}`,`<p>위력은 무기 레벨과 같습니다. 약점 1.5배, 내성 0.5배, 무효 0 이 적용됩니다.</p>`)+
    f(`상태이상 성공률 = 50% + 레벨 차 × 5% + (MAG - RES) × 2% ${RD}`,`<p>0% 와 95% 사이로 잘립니다.</p>`)+
-   f("전열과 후열, 무기의 사거리","<ul><li>후열은 적의 공격을 덜 받지만 활, 창, 마법으로만 공격할 수 있습니다.</li><li>활은 전열에 동료가 있을 때 후열에서만 쓸 수 있습니다.</li><li>관통은 맞은 적의 바로 뒤까지, 전체는 대상 줄 모두에게 들어갑니다.</li><li>SPD 가 높을수록 먼저 움직입니다. 무거운 장비는 SPD 를 깎습니다.</li></ul>")+
+   f("전열과 후열, 무기의 사거리","<ul><li>후열은 적의 공격을 덜 받지만 활, 창, 마법으로만 공격할 수 있습니다.</li><li>활은 전열에 동료가 있을 때 후열에서만 쓸 수 있습니다.</li><li>관통은 맞은 적의 바로 뒤까지, 전체는 대상 줄 모두에게 들어갑니다.</li><li>무거운 장비는 SPD 를 깎습니다.</li></ul>")+
    f("속성 상성","<p>약점은 피해가 늘고 내성은 줄고 무효는 받지 않습니다. 장비로 얻은 내성과 약점은 서로 지워지지만, 몬스터가 타고난 상성은 장비로 지울 수 없습니다.</p>")+
    f(`승부가 나지 않으면 15턴, 강적은 30턴에 끝 ${RD}`,`<p>길드 토벌은 5턴입니다.</p>`))}
   ${blk("몬스터 성장",
@@ -421,7 +445,7 @@ function rule(){
    f(`방어구 수치 ${OK}`,tbl(["종류","Lv 1","Lv 10","Lv 18","SPD","칸"],Object.entries(D.ak).map(([k,n])=>[n,...[1,10,18].map(l=>av(+k,l)),{10:0,11:-6,12:0,13:-1,14:-2}[k],k==11?2:1])))+
    f(`가격은 레벨과 종류, 붙은 능력으로 정해짐 ${OK}`,`<p>방어구 상점 Lv 1 화면의 7종과 가격, 능력치가 모두 같았습니다. 무기 가격은 같은 식으로 낸 값이고 화면으로는 아직 맞춰 보지 못했습니다.</p>`)+
    f(`판매가는 구매가의 1/5 ${RD}`,`<p>나누어떨어지지 않으면 소수점 아래를 버립니다.</p>`)+
-   f(`강화 재료는 강화 단계까지 같은 장비 ${RD}`,`<p>한 번 할 때마다 새 능력이 하나 붙고, 같은 능력은 3단계까지 오릅니다. 방어 무시는 단계마다 10%, 첫 타격과 빈사 피해는 15% × 단계 + 15%, 물리 반사는 30% × 단계 + 10%, 마법 MP 절감은 10% × 단계 + 5% 입니다.</p>`))}
+   f(`강화 재료는 강화 단계까지 같은 장비 ${RD}`,`<p>한 번 할 때마다 새 능력이 하나 붙고, 같은 능력은 3단계까지 오릅니다. 방어 무시는 단계마다 10%, 첫 타격과 빈사 피해는 15% × 단계 + 15%, 물리 반사는 30% × 단계 + 10%, 마법 MP 절감은 10% × 단계 + 5% 입니다.</p><p>피해, DEF 같은 능력치 강화는 같은 종류의 한 레벨 위 장비와의 차이만큼 오르고, 단계마다 적어도 1 은 오릅니다. 최대 HP 는 단계마다 장비 레벨 + 4 입니다.</p>`))}
   ${blk("몬스터 모으기",
    f("몬스터 카드를 노린다면 재탐험, 전투를 반복하려면 수련","<p>재탐험은 상자와 정해진 적을 다시 만나고, 수련은 정한 시간 동안 전투만 이어집니다.</p>")+
    f(`융합은 같은 랭크끼리, 재료 카드의 절반을 넘김 ${RD}`,`<p>재료 몬스터는 사라집니다. 누적 카드가 2장 이상이어야 재료로 쓸 수 있습니다.</p>`)+
@@ -461,7 +485,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{if(cur?.cfg&&e.target.matches("select[data-f]")){cur.s[e.target.dataset.f]=e.target.value;cur.draw()}});
 $("#foot").textContent=`LostWorld2 ${D.ver} 기준입니다. 게임이 업데이트되면 수치가 달라질 수 있습니다. 게임의 이름과 그림은 TownSoft 의 것이며, 이 도감은 개인이 만든 비공식 자료입니다.`;
-go();
 </script>
+<script src="play.js"></script>
 </body>
 </html>

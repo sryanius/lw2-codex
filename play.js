@@ -1,0 +1,196 @@
+/* 내 세이브 · 계산기 · 시뮬 화면 (index.html 의 상수와 헬퍼, engine.js, save.js 를 쓴다) */
+"use strict";
+const G=LW2Engine(D), KEYP="lw2.play.v1", SAVE={d:LW2Save.load()};
+const PL=(()=>{try{return JSON.parse(localStorage.getItem(KEYP))||{}}catch(e){return{}}})();
+const keep=()=>{try{localStorage.setItem(KEYP,JSON.stringify(PL))}catch(e){}};
+const cl=x=>JSON.parse(JSON.stringify(x)), P1=n=>(Math.round(n*10)/10).toLocaleString("ko-KR"), PC=x=>x>=.9995?"100%":x>=.995?(x*100).toFixed(1)+"%":x<=.0005?"0%":x<.005?(x*100).toFixed(1)+"%":Math.round(x*100)+"%";
+const can=(m,t,id)=>t==="w"?!m.pw.includes(WEP[id].k):t==="a"?!m.pa.includes(ARM[id].k):true;
+const nameOf=(t,id)=>t==="w"?WEP[id].n:t==="a"?ARM[id].n:SK[id].n, linkOf=(t,id)=>t==="w"?lW(id):t==="a"?lA(id):lS(id), slotOf=c=>(c[0]==="w"?WEP:c[0]==="a"?ARM:SK)[c[1]].sl;
+const foeU=f=>({m:f.m,l:Math.min(f.l,MON[f.m].mx),v:f.v,c:[...f.k.map(x=>["k",x]),...(f.sf?[f.a,f.w]:[f.w,f.a]).flatMap((q,i)=>q.map(x=>[(i===0)===!f.sf?"w":"a",x]))],...(f.hp?{mhp:f.hp}:{})});
+const basic=m=>[...m.bs.map(x=>["k",x]),...m.bw.map(x=>["w",x]),...m.ba.map(x=>["a",x])].slice(0,4);
+const fresh=(id,l)=>({m:id,l:l||10,v:MON[id].v?1:0,job:["1_Swordsman",1],sub:null,c:basic(MON[id])});
+/* 강화: 화면에서 고를 수 있는 것 */
+const EN={100:"공격력",300:"MAG·HEAL",101:"DEF 무시",200:"DEF",301:"최대 HP",302:"최대 MP",203:"RES",303:"방패 방어"};
+const ENA={102:"첫 타격 피해",103:"빈사 피해",150:"속성 피해",151:"상태 효과",152:"추가 공격",153:"HP 흡수",154:"MP 흡수",155:"MP 절감",180:"관통",181:"전체 공격",182:"사거리",201:"RES",202:"방패 방어",204:"물리 반사",205:"시작 때 보호",206:"빈사 회복",230:"자동 HP 회복",231:"자동 MP 회복",232:"시작 MP 회복",233:"시작 HP 회복",234:"방패 HP 회복",250:"SPD",304:"속성 피해",305:"속성 내성",306:"MAG",307:"HEAL",380:"상태이상 무효"};
+const enOf=(t,id)=>t==="w"?(WEP[id].k===16?[100,300,101]:[100,101]):t==="a"?({10:[302,203],11:[200,301,203],12:[301,203],13:[200,301,203],14:[303,203]}[ARM[id].k]):[];
+const enTxt=e=>e?Object.entries(e).filter(x=>x[1]).map(([k,v])=>`${EN[k]||ENA[k]||"강화 "+k} ${v}단계`).join(", "):"";
+
+/* ── 세이브 → 화면에서 쓰는 몬스터 ── */
+function saveUnit(x){
+  const S=SAVE.d, jl=Object.fromEntries(x.jobs), c=x.eq.map(([k,r])=>{const q=S.card[r]; if(q) return [q.t,q.id,...(q.en.length?[q.en.reduce((o,[a,b])=>(o[a]=(o[a]||0)+b,o),{})]:[])]; const id=String(r||"").split("/").pop(); return SK[id]?["k",id]:null}).filter(z=>z&&(z[0]==="w"?WEP:z[0]==="a"?ARM:SK)[z[1]]);
+  return {m:x.m,l:x.l,v:x.v,job:JOB[x.mj]?[x.mj,jl[x.mj]||1]:null,sub:JOB[x.sj]?[x.sj,jl[x.sj]||1]:null,c,sv:x.id};
+}
+const mine=()=>SAVE.d?SAVE.d.mon.filter(x=>MON[x.m]).sort((a,b)=>b.l-a.l):[];
+const partyOf=p=>p.ids.map(i=>SAVE.d.mon.find(x=>x.id===i)).filter(x=>x&&MON[x.m]).map(saveUnit);
+
+/* ── 몬스터 하나를 고치는 칸 ── */
+const opt=(v,n,s)=>`<option value="${esc(v)}"${s?" selected":""}>${esc(n)}</option>`, sel=(p,k,o,lb,x)=>`<select id="u-${p}-${k}" data-u="${p}" data-k="${k}" aria-label="${lb}"${x||""}>${o}</select>`;
+const rng=(a,b,s,f)=>Array.from({length:b-a+1},(_,i)=>opt(a+i,f?f(a+i):a+i,a+i===s)).join("");
+const monOpts=(u,empty)=>(empty?opt("","비워 두기",!u):"")+(mine().length?`<optgroup label="내 몬스터 (세이브)">${mine().map(x=>opt("s:"+x.id,`${MON[x.m].n} Lv ${x.l}`,u&&u.sv===x.id)).join("")}</optgroup>`:"")+[1,2].map(g=>`<optgroup label="★${g}">${[...D.mon].filter(m=>m.gr===g).sort((a,b)=>a.n.localeCompare(b.n,"ko")).map(m=>opt(m.id,`${m.n} (${D.rk[m.r]})`,u&&!u.sv&&u.m===m.id)).join("")}</optgroup>`).join("");
+const itTxt=(t,o)=>t==="w"?`${o.n} Lv ${o.lv} (${o.mn}~${o.mxd}${o.mag?", MAG +"+o.mag:""})`:t==="a"?`${o.n} Lv ${o.lv} (${[o.hp&&"HP +"+o.hp,o.mp&&"MP +"+o.mp,o.df&&"DEF +"+o.df,o.sd&&"방패 +"+o.sd,o.res&&"RES +"+o.res].filter(Boolean).join(", ")})`:o.pe?`${o.n} (항상 발동)`:`${o.n} (MP ${o.mp}${o.mxd?`, ${o.mn}~${o.mxd}`:""})`;
+function cardOpts(u,c){
+  const m=MON[u.m], g=(lb,t,a)=>a.length?`<optgroup label="${lb}">${a.map(o=>opt(t+":"+o.id,itTxt(t,o),c&&c[0]===t&&c[1]===o.id)).join("")}</optgroup>`:"", lvs=a=>[...a].sort((x,y)=>x.lv-y.lv);
+  return opt("","빈 칸",!c)+Object.entries(D.wk).filter(([k])=>!m.pw.includes(+k)).map(([k,n])=>g(n,"w",lvs(D.wep.filter(o=>o.k==k)))).join("")+Object.entries(D.ak).filter(([k])=>!m.pa.includes(+k)).map(([k,n])=>g(n,"a",lvs(D.arm.filter(o=>o.k==k)))).join("")+g("마법","k",lvs(D.sk.filter(s=>!s.pe||m.sk.includes(s.id)||c&&c[1]===s.id)));
+}
+function editor(u,p,o){
+  o=o||{}; if(!u) return `<div class="ed"><label class="fd wide">몬스터 ${sel(p,"m",monOpts(null,1),"몬스터")}</label></div>`;
+  const m=MON[u.m], used=u.c.reduce((a,c)=>a+slotOf(c),0), slots=[0,1,2,3].map(i=>u.c[i]||null);
+  return `<div class="ed"><label class="fd wide">몬스터 ${sel(p,"m",monOpts(u,o.empty),"몬스터")}</label>
+   <label class="fd">레벨 ${sel(p,"l",rng(1,m.mx,Math.min(u.l,m.mx)),"레벨")}</label><label class="fd">자리 ${sel(p,"v",opt(1,"전열",u.v)+opt(0,"후열",!u.v),"자리")}</label>
+   ${["job","sub"].map(k=>`<label class="fd">${k==="job"?"메인":"서브"} 직업 ${sel(p,k,opt("","없음",!u[k])+D.job.map(j=>opt(j.id,j.n,u[k]&&u[k][0]===j.id)).join(""),k==="job"?"메인 직업":"서브 직업")}</label><label class="fd">직업 레벨 ${sel(p,k+"l",rng(1,20,u[k]?u[k][1]:1),"직업 레벨",u[k]?"":" disabled")}</label>`).join("")}</div>
+   <div class="ed slots">${slots.map((c,i)=>`<div class="fd wide"><span>카드 ${i+1}</span><div class="sl">${sel(p,"c"+i,cardOpts(u,c),"카드 "+(i+1))}${c&&enOf(c[0],c[1]).length?`<details class="en"${c[2]?" open":""}><summary>강화${c[2]&&enTxt(c[2])?` <b>${enTxt(c[2])}</b>`:""}</summary><div>${enOf(c[0],c[1]).map(k=>`<label>${EN[k]} ${sel(p,"e"+i+"."+k,rng(0,3,c[2]&&c[2][k]||0,v=>v?v+"단계":"없음"),EN[k]+" 강화")}</label>`).join("")}</div></details>`:""}</div></div>`).join("")}</div>
+   ${used>4?`<p class="warn">카드 칸은 4칸인데 ${used}칸을 쓰고 있습니다. 게임에서는 이렇게 낄 수 없습니다.</p>`:""}<p class="fine"><button type="button" class="chip" data-act="basic" data-u="${p}">기본 장비로 채우기</button> <button type="button" class="chip" data-act="strip" data-u="${p}">모두 빼기</button></p>`;
+}
+/* p: "calc.me" 꼴의 자리 */
+const slot=p=>{const [t,k]=p.split(".");return [PL[t],k]};
+function edit(p,k,v){
+  const [o,i]=slot(p); let u=o[i];
+  if(k==="m"){ if(!v){o[i]=null} else if(v.startsWith("s:")){const x=SAVE.d.mon.find(q=>q.id===v.slice(2)); o[i]=saveUnit(x)} else {const n=fresh(v,u?Math.min(u.l,MON[v].mx):10); if(u&&!u.sv){n.job=u.job;n.sub=u.sub} o[i]=n} return; }
+  if(k==="l") u.l=+v; else if(k==="v") u.v=+v; else if(k==="job"||k==="sub") u[k]=v?[v,u[k]?u[k][1]:1]:null; else if(k==="jobl"||k==="subl") u[k.slice(0,3)][1]=+v;
+  else if(k[0]==="c"){ const a=[0,1,2,3].map(q=>u.c[q]||null); a[+k[1]]=v?[v[0],v.slice(2)]:null; u.c=a.filter(Boolean); }
+  else if(k[0]==="e"){ const [q,e]=k.slice(1).split("."), c=u.c[+q]; c[2]={...(c[2]||{}),[e]:+v}; if(!Object.values(c[2]).some(Boolean)) c.length=2; }
+}
+const statBox=u=>{const s=G.stats(u), b=G.stats({m:u.m,l:u.l,c:[]}); return `<div class="stt">${Object.keys(STN).map(k=>`<div><em>${STN[k]}</em><b>${s[k]}</b>${s[k]!==b[k]?`<i class="df">${b[k]} ${s[k]>b[k]?"+":"-"} ${Math.abs(s[k]-b[k])}</i>`:""}</div>`).join("")}</div>`};
+const uLine=u=>`${u.v?"전열":"후열"}${u.job?" · "+[u.job,u.sub].filter(Boolean).map(j=>`${esc(JOB[j[0]].n)} ${j[1]}`).join(", "):""} · ${u.c.map(c=>esc(nameOf(c[0],c[1]))).join(", ")||"장비 없음"}`;
+
+/* ── 모험 되풀이 ── */
+function trip(us,fights,o){
+  let hp=us.map(()=>null), mp=us.map(()=>null); const T=o.T; let turns=0;
+  for(let i=0;i<fights.length;i++){
+    const f=fights[i], A=us.map((u,j)=>G.unit(hp[j]==null?u:{...u,hp:hp[j],mp:mp[j]},0,j+1)), E=f.e.map((u,j)=>G.unit(u,1,j+11));
+    const r=G.battle(A,E,{boss:f.b,guild:f.tl,log:o.log&&o.log[i],stat:T&&((b,k,v)=>{if(b.side===0)T[b.id-1][k]+=v;else if(k==="in")T.foe+=v})});
+    turns+=r.turn; hp=A.map(x=>Math.max(0,x.hp)); mp=A.map(x=>x.mp); if(o.step) o.step(i,r,hp,A);
+    if(r.res!==1) return {ok:0,at:i,res:r.res,turns,hp,A};
+  }
+  return {ok:1,at:fights.length,res:1,turns,hp,A:null};
+}
+const battles=c=>c.ev.filter(e=>e.k===30), fightOf=e=>({b:e.b?1:0,p:e.p,e:e.f.map(f=>({...foeU(f),...(e.bh?{bhp:Math.round(e.bh/e.f.length)}:{})})),n:names(e.f),x:sum(e.f,"x")*(e.b?10:1),g:sum(e.f,"g")});
+const lockOf=c=>c.ev.filter(e=>e.k===20&&e.key).map(e=>ITEM[e.key].n), lockTxt=c=>{const a=lockOf(c);return a.length?`<span class="tag w">${esc([...new Set(a)].join(", "))} 필요</span>`:""};
+const groupsOf=c=>c.w.map(g=>({b:0,e:g.map(foeU),n:names(g),x:sum(g,"x"),g:sum(g,"g")}));
+function simFirst(us,c,N){
+  const fs=battles(c).map(fightOf), T=us.map(()=>({out:0,in:0,heal:0})); T.foe=0; const lost=fs.map(()=>0), live=us.map(()=>0), left=us.map(()=>0); let ok=0,turns=0,draw=0;
+  for(let i=0;i<N;i++){ const q=[],ix=[]; fs.forEach((f,k)=>{if(f.p>=100||Math.random()*100<f.p){q.push(f);ix.push(k)}}); const r=trip(us,q,{T}); ok+=r.ok; turns+=r.turns; if(!r.ok){lost[ix[r.at]]++;if(r.res===2)draw++} r.hp.forEach((h,j)=>{if(h>0){live[j]++;left[j]+=h||0}else if(h==null)live[j]++}); }
+  return {N,ok:ok/N,turns:turns/N,draw:draw/N,lost:lost.map(x=>x/N),live:live.map(x=>x/N),left:left.map(x=>x/N),T:T.map(t=>({out:t.out/N,in:t.in/N,heal:t.heal/N})),fs};
+}
+/* 수련: 10분마다 50% 확률로 전투, 전투 사이에는 회복이 없다 */
+const HRS=[1,2,3,4,6,8,12];
+function simTrain(us,c,N,maxH){
+  const gs=groupsOf(c), H=HRS.filter(h=>h<=(maxH||12)), ok=H.map(()=>0), ex=H.map(()=>0), go=H.map(()=>0), lost=gs.map(()=>0), met=gs.map(()=>0); let bt=0;
+  for(let i=0;i<N;i++){ let hp=us.map(()=>null), mp=us.map(()=>null), x=0,g=0,dead=false; const end=H[H.length-1]*6;
+    for(let t=1;t<=end&&!dead;t++){ if(Math.random()<.5){ const k=Math.floor(Math.random()*gs.length), f=gs[k], A=us.map((u,j)=>G.unit(hp[j]==null?u:{...u,hp:hp[j],mp:mp[j]},0,j+1)), r=G.battle(A,f.e.map((u,j)=>G.unit(u,1,j+11)),{}); bt++; met[k]++; hp=A.map(q=>Math.max(0,q.hp)); mp=A.map(q=>q.mp); if(r.res!==1){dead=true;lost[k]++;break} x+=f.x; g+=f.g; }
+      const h=H.indexOf(t/6); if(h>=0){ok[h]++;ex[h]+=x;go[h]+=g} } }
+  return {N,H,ok:ok.map(x=>x/N),ex:ex.map(x=>x/N),go:go.map(x=>x/N),lost:lost.map((x,i)=>met[i]?x/met[i]:0),met,gs,bt};
+}
+
+/* ── 계산기 ── */
+function calc(){
+  PL.calc=PL.calc||{}; const C=PL.calc; if(!C.me||!MON[C.me.m]) C.me=mine().length?saveUnit(mine()[0]):fresh("1_Mantis",10); if(!C.foe||!MON[C.foe.m]) C.foe={...foeU(battles(CAVE["1_1_Cave"]||D.cave[0])[0]?.f[0]||D.cave.find(c=>c.w.length).w[0][0])};
+  const u=C.me,m=MON[u.m],g=D.grow[m.gr+"_"+m.r]; C.to=Math.min(m.mx,Math.max(C.to||0,Math.min(m.mx,u.l+1))); let cc=0,gg=0; for(let l=u.l;l<C.to;l++){cc+=g.need[l];gg+=g.gold[l-1]}
+  const a=G.unit(u,0,1), b=G.unit(C.foe,1,2), cv=CAVE[C.cv]||null, foes=c=>{const s=new Map();for(const f of [...battles(c).flatMap(e=>e.f),...c.w.flat()]) s.set(JSON.stringify([f.m,f.l,f.v,f.w,f.a,f.k]),f);return [...s.values()]};
+  const cards=x=>x.heals.concat(x.acts);
+  const dmgT=(x,y)=>{const r=cards(x).map(q=>{const n=q.t==="s"?ARM[q.x.id].n:q.x.n; if(q.t==="s") return [esc(n),"다음 차례까지 물리 피해 "+q.x.sd+" 감소","-","-"]; const d=G.range(x,y,q); if(!d) return [esc(n),q.x.ef===41||q.x.ef===42?`아군 ${D.ef[q.x.ef]}`:`${D.ef[q.x.ef]} 성공률 ${G.chance(x,y)}%`,"-","-"]; if(d.heal) return [esc(n),`HP ${d.lo} ~ ${d.hi} 회복`,"-","-"];
+      const lo=d.lo+(d.elo||0),hi=d.hi+(d.ehi||0),far=q.t==="w"&&!x.v&&q.tt===1&&!x.m.fly; return [esc(n)+(far?'<br><span class="fine">후열에서는 앞에 동료가 없을 때만</span>':""),`${lo===hi?lo:lo+" ~ "+hi}${d.e?` <span class="fine">(${D.el[d.e]} ${d.elo===d.ehi?d.elo:d.elo+"~"+d.ehi} 포함)</span>`:""}`,P1((lo+hi)/2),hi<=0?"-":(Math.ceil(y.mhp/hi)===Math.ceil(y.mhp/Math.max(1,lo))?Math.ceil(y.mhp/hi):`${Math.ceil(y.mhp/hi)} ~ ${Math.ceil(y.mhp/Math.max(1,lo))}`)+"번"]});
+    return r.length?tbl(["쓰는 것","한 번 피해","평균","쓰러뜨리기까지"],r):'<p class="muted">쓸 수 있는 무기나 마법이 없습니다.</p>'};
+  $("#out").innerHTML=`<div class="two"><div>
+   ${blk("내 몬스터",editor(u,"calc.me"))}</div><div>
+   ${blk(`${esc(m.n)} Lv ${u.l}`,`${statBox(u)}<p class="fine" style="margin-top:8px">작은 글씨는 «몬스터 자체 + 장비와 직업» 입니다.</p><dl class="dgrid">${cell("출격 코스트",m.pt+" / 14")}${cell("카드 칸",u.c.reduce((q,c)=>q+slotOf(c),0)+" / 4")}${cell("약점",a.s.wk.length?a.s.wk.map(el).join(""):"")}${cell("내성",a.s.sg.length?a.s.sg.map(el).join(""):"")}${cell("턴마다 HP 회복",a.s.ahp||"")}</dl>`)}
+   ${blk("레벨업 비용",u.l>=m.mx?"<p>최대 레벨입니다.</p>":`<p>Lv ${u.l} 에서 <select id="c-to" aria-label="목표 레벨">${rng(u.l+1,m.mx,C.to,l=>"Lv "+l)}</select> 까지 카드 <b>${nf(cc)}장</b>, <b>${nf(gg)} 골드</b></p>${haveTxt(u,C.to,cc)}`)}</div></div>
+   ${blk("상대",`<div class="ed"><label class="fd">지역에서 고르기 <select id="c-cv" aria-label="지역">${opt("","지역을 고르세요",!cv)}${caveOpts(C.cv)}</select></label><label class="fd">나오는 적 <select id="c-foe" aria-label="나오는 적"${cv?"":" disabled"}>${cv?opt("","적을 고르세요",1)+foes(cv).map((f,i)=>opt(i,`${MON[f.m].n} Lv ${f.l} (${[...f.w.map(x=>WEP[x].n),...f.a.map(x=>ARM[x].n),...f.k.map(x=>SK[x].n)].join(", ")||"맨몸"})`,0)).join(""):""}</select></label></div>
+    <p><b>${esc(MON[C.foe.m].n)} Lv ${C.foe.l}</b> <span class="muted">HP ${b.mhp} · DEF ${b.s.def} · RES ${b.s.res} · ${uLine(C.foe)}</span></p>${fold("상대를 직접 고치기",editor(C.foe,"calc.foe"),C.fo)}`)}
+   <div class="two">${blk(`내가 상대에게 <small class="fine">${esc(MON[C.foe.m].n)} HP ${b.mhp}</small>`,dmgT(a,b))}${blk(`상대가 나에게 <small class="fine">${esc(m.n)} HP ${a.mhp}</small>`,dmgT(b,a))}</div>
+   <p class="fine">방패, 광폭, 상태 효과가 없을 때의 값입니다. 창병 보너스는 상대 HP 가 가득일 때 기준입니다.</p>`;
+  $("#c-to")&&($("#c-to").onchange=e=>{C.to=+e.target.value;keep();calc()}); $("#c-cv").onchange=e=>{C.cv=e.target.value;keep();calc()};
+  $("#c-foe").onchange=e=>{if(e.target.value==="")return;C.foe=foeU(foes(cv)[+e.target.value]);keep();calc()};
+  const d=$$("details.f").find(x=>x.querySelector('[data-u="calc.foe"]')); if(d) d.ontoggle=()=>C.fo=d.open?1:0;
+}
+const haveTxt=(u,to,need)=>{const x=u.sv&&SAVE.d&&SAVE.d.mon.find(q=>q.id===u.sv); return x?`<p class="fine">세이브에는 카드가 ${x.own}장 있습니다.${x.own<need?` ${nf(need-x.own)}장이 더 필요합니다.`:" 카드는 충분합니다."}</p>`:""};
+const caveOpts=s=>Object.values([...D.cave].sort((a,b)=>a.mp-b.mp||a.lv-b.lv||a.no-b.no).reduce((o,c)=>{const k=c.mp+"_"+c.lv;(o[k]=o[k]||[`${D.maps[c.mp].n} · Lv ${c.lv}`,[]])[1].push(c);return o},{})).map(([h,a])=>`<optgroup label="${esc(h)}">${a.filter(c=>c.w.length||battles(c).length).map(c=>opt(c.id,`${c.n} (Lv ${c.lv})`,s===c.id)).join("")}</optgroup>`).join("");
+
+/* ── 시뮬 ── */
+function sim(id){
+  PL.sim=PL.sim||{}; const Q=PL.sim; Q.md=Q.md||"first"; if(id&&CAVE[id]){Q.cv=id;Q.gd=""} if(!Q[0]&&!Q[1]&&!Q[2]&&!Q[3]) (SAVE.d&&SAVE.d.party[0]?partyOf(SAVE.d.party[0]):[fresh("2_Goblin",5),fresh("1_Mantis",5),fresh("1_Kobold",5),fresh("1_Emberling",5)]).forEach((u,i)=>Q[i]=u);
+  for(let i=0;i<4;i++) if(Q[i]&&!MON[Q[i].m]) Q[i]=null; const us=[0,1,2,3].map(i=>Q[i]).filter(Boolean), cost=us.reduce((a,u)=>a+MON[u.m].pt,0);
+  if(!CAVE[Q.cv]) Q.cv=D.cave.find(c=>c.lv===1&&c.w.length&&battles(c).length).id; const gd=D.guild.find(x=>x.id===Q.gd), c=CAVE[Q.cv]; if(!gd){ if(Q.md==="train"&&!c.w.length) Q.md="first"; if(Q.md==="first"&&!battles(c).length) Q.md="train"; }
+  $("#out").innerHTML=`${blk("파티",`<div class="pt">${[0,1,2,3].map(i=>{const u=Q[i];return `<details class="mb"${Q.op===i?" open":""} data-mb="${i}"><summary>${u?pic(MON[u.m].i):pic("")}<span class="nm"><b>${u?`${esc(MON[u.m].n)} Lv ${u.l}`:"빈 자리"}</b><span class="sub">${u?uLine(u):"눌러서 몬스터를 넣으세요"}</span>${u?`<span class="sub num">${(s=>`HP ${s.hp} · ATK ${s.atk} · DEF ${s.def}${s.mag?" · MAG "+s.mag:""} · SPD ${s.spd}`)(G.stats(u))}</span>`:""}</span></summary><div class="in">${editor(u,"sim."+i,{empty:1})}</div></details>`}).join("")}</div>
+   <p class="fine">출격 코스트 ${cost} / 14${cost>14?' <span class="tag r">상한을 넘었습니다</span>':""}${SAVE.d?SAVE.d.party.map((p,i)=>` <button type="button" class="chip" data-act="party" data-i="${i}">세이브의 파티 ${i+1} 불러오기</button>`).join(""):' <a class="j" href="#save">내 세이브를 읽으면 파티를 그대로 불러올 수 있습니다</a>'}</p>`)}
+  ${blk("상대",`<div class="ed"><label class="fd wide">지역이나 토벌 보스 <select id="s-cv" aria-label="상대">${caveOpts(gd?"":Q.cv)}<optgroup label="토벌 보스">${D.guild.map(x=>opt("g:"+x.id,`${x.n} (Lv ${x.lv})`,gd===x)).join("")}</optgroup></select></label></div>
+   ${gd?'<p class="fine">길드 토벌은 5턴 동안 준 피해만큼 보스의 HP 가 깎입니다.</p>':`<div class="chips" role="group" aria-label="방식">${[["first","첫 도전·재탐험",battles(c).length],["train","수련",c.w.length]].map(([k,n,ok])=>`<button type="button" class="chip" data-act="md" data-i="${k}" aria-pressed="${Q.md===k}"${ok?"":" disabled"}>${n}</button>`).join("")} <a class="j" href="#cave/${c.id}">${esc(c.n)} 자세히</a></div>`}`)}
+  <div id="res" aria-live="polite"><section class="blk"><p class="muted">계산하는 중입니다…</p></section></div>`;
+  $$("details.mb").forEach(d=>d.ontoggle=()=>{if(d.open){Q.op=+d.dataset.mb;$$("details.mb").forEach(x=>{if(x!==d)x.open=false})}else if(Q.op===+d.dataset.mb)Q.op=null});
+  $("#s-cv").onchange=e=>{const v=e.target.value;if(v.startsWith("g:"))Q.gd=v.slice(2);else{Q.gd="";Q.cv=v}keep();sim()};
+  if(us.length) setTimeout(()=>{if($("#res"))$("#res").innerHTML=gd?resGuild(us,gd):Q.md==="train"?resTrain(us,c):resFirst(us,c)},20); else $("#res").innerHTML=blk("결과",'<p class="muted">파티에 몬스터를 한 마리 이상 넣어 주세요.</p>');
+}
+const tone=x=>x>=.95?"g":x>=.6?"y":"r", again='<button type="button" class="chip" data-act="again">다시 돌리기</button>';
+const memT=(us,r)=>tbl(["몬스터","살아남음","남은 HP","준 피해","받은 피해","회복"],us.map((u,i)=>[esc(MON[u.m].n),PC(r.live[i]),`${P1(r.left[i])} / ${G.stats(u).hp}`,P1(r.T[i].out),P1(r.T[i].in),r.T[i].heal?P1(r.T[i].heal):"-"]));
+function resFirst(us,c){
+  const N=1000,r=simFirst(us,c,N), step=r.fs.map((f,i)=>`<li>${f.b?'<span class="tag r">강적</span>':""}${f.n}${f.p<100?pct(f.p):""} <span class="muted">${r.lost[i]?`여기서 짐 ${PC(r.lost[i])}`:"여기서 지지 않음"}</span></li>`).join("");
+  return blk("결과",`<p class="big ${tone(r.ok)}">성공 ${PC(r.ok)}</p><p>전투 ${r.fs.length}번을 이어서 ${nf(N)}번 돌렸습니다. 한 번에 평균 ${P1(r.turns)}턴이 걸립니다.${r.draw>.005?` 턴 제한으로 끝난 경우가 ${PC(r.draw)} 있습니다.`:""} ${again}</p>${lockOf(c).length?`<p>${lockTxt(c)} 잠긴 문이 있어서 열쇠가 없으면 전투를 이겨도 실패합니다. 성공률은 열쇠가 있을 때의 값입니다.</p>`:""}${memT(us,r)}<p>성공하면 경험치 ${nf(c.fx)}, 골드 약 ${nf(c.fg)}</p>`)+blk("전투 순서",`<ol>${step}</ol>`)+blk("한 판 보기",sample(us,r.fs));
+}
+function resTrain(us,c){
+  const r=simTrain(us,c,400), bi=r.H.reduce((b,h,i)=>r.ex[i]/h>r.ex[b]/r.H[b]?i:b,0);
+  const w=r.gs.map((g,i)=>[g.n,r.lost[i]]).sort((a,b)=>b[1]-a[1]);
+  return blk("결과",`<p>${nf(r.N)}번 돌린 결과입니다. 수련 중에는 HP 와 MP 가 저절로 차지 않아서 길게 보낼수록 위험해집니다. ${again}</p>${tbl(["보내는 시간","무사히 끝남","경험치 기대값","골드 기대값","시간당 경험치"],r.H.map((h,i)=>[h+"시간",`<span class="tag ${tone(r.ok[i])}">${PC(r.ok[i])}</span>`,nf(Math.round(r.ex[i])),nf(Math.round(r.go[i])),P1(r.ex[i]/h)]),bi)}<p>경험치만 보면 <b>${r.H[bi]}시간</b>씩 보내는 것이 가장 낫습니다.</p><p class="fine">기대값은 도중에 전멸하면 보상을 받지 못하는 것으로 셈했습니다.</p>`)+blk("만나는 적과 질 확률",`<ul>${w.map(([n,x])=>`<li>${n} <span class="muted">${x?`이 전투에서 짐 ${PC(x)}`:"지지 않음"}</span></li>`).join("")}</ul>`)+blk("한 판 보기",sample(us,[r.gs[Math.floor(Math.random()*r.gs.length)]]));
+}
+function resGuild(us,g){
+  const N=1000,T=us.map(()=>({out:0,in:0,heal:0}));T.foe=0;const live=us.map(()=>0),left=us.map(()=>0),f=[{tl:5,b:1,e:g.e.map(foeU)}];let mn=1e9,mx=0;
+  for(let i=0;i<N;i++){const b=T.foe,r=trip(us,f,{T}),d=T.foe-b;mn=Math.min(mn,d);mx=Math.max(mx,d);r.hp.forEach((h,j)=>{if(h>0){live[j]++;left[j]+=h}})}
+  const av=T.foe/N,all=sum(g.e,"hp"); return blk("결과",`<p class="big">한 번에 평균 ${nf(Math.round(av))} 피해</p><p>${nf(N)}번 돌려 ${nf(mn)} ~ ${nf(mx)} 사이였습니다. 전체 HP ${nf(all)} 를 깎으려면 이런 파티가 약 ${nf(Math.ceil(all/Math.max(1,av)))}번 필요합니다. ${again}</p>${memT(us,{live:live.map(x=>x/N),left:left.map(x=>x/N),T:T.map(t=>({out:t.out/N,in:t.in/N,heal:t.heal/N}))})}`)+blk("한 판 보기",sample(us,f));
+}
+function sample(us,fs){
+  const log=fs.map(()=>[]); const r=trip(us,fs,{log}); 
+  return fold(r.ok?"이긴 판의 기록":r.res===2?"턴이 끝난 판의 기록":"진 판의 기록",log.map((L,i)=>L.length?`<h4>${fs.length>1?`${i+1}번째 전투`:"전투"}</h4>`+logTxt(L,us,fs[i].e):"").join(""));
+}
+function logTxt(L,us,es){
+  const nm=i=>i>10?`<span class="fo">적 ${esc(MON[es[i-11].m].n)}${es.filter(e=>e.m===es[i-11].m).length>1?" "+"ABCDEF"[es.slice(0,i-10).filter(e=>e.m===es[i-11].m).length-1]:""}</span>`:`<b>${esc(MON[us[i-1].m].n)}</b>`, card=x=>esc((WEP[x]||ARM[x]||SK[x]||{n:x}).n);
+  let t=-1,h="",line=""; const end=()=>{if(line)h+=`<li>${line}</li>`;line=""};
+  for(const [n,k,a,b,v,x] of L){ if(n!==t){end();h+=(t>=0?"</ul>":"")+`<p class="tn">${n+1}턴</p><ul class="lg">`;t=n}
+    if(k==="start"){end()} else if(k==="card"){end();line=a===b?`${nm(a)} ${card(x)}`:`${nm(a)} → ${nm(b)} ${card(x)}`} else if(k==="dmg") line+=` <span class="num">${v}</span>`; else if(k==="heal") line+=(line?"":nm(a))+` <span class="num">+${v}</span>`; else if(k==="dead") line+=` <span class="tag r">쓰러짐</span>`; else if(k==="inv") line+=" 효과 없음"; else if(k==="shield") line+=v?" (방패)":" 방패로 막음"; else if(k==="revive"){end();line=`${nm(a)} 다시 일어남`} else if(k==="sleep"){end();line=`${nm(a)} 잠들어 있음`} else if(k==="none"){end();line=`${nm(a)} 할 수 있는 행동이 없음`} }
+  end(); return h+(t>=0?"</ul>":"");
+}
+
+/* ── 내 세이브 ── */
+const upBox=()=>`<div class="up" id="up"><p><b>세이브 파일을 고르거나 여기로 끌어다 놓으세요.</b></p><p class="fine">휴대폰의 <code>Android/data/com.TownSoft.LostWorld2/files</code> 폴더를 묶은 zip 이나 tar, 또는 그 안의 .data 파일들을 받습니다.</p>
+  <p><label class="btn">파일 고르기<input type="file" id="f1" multiple></label> <label class="btn alt" id="fdl">폴더 고르기<input type="file" id="f2" webkitdirectory multiple></label></p><p class="fine">이 브라우저 안에서만 읽고 어디에도 보내지 않습니다. 이용자 번호와 길드, 채팅 정보는 읽지 않습니다.</p><p id="um" role="status"></p></div>`;
+function bindUp(){
+  const go=async fs=>{const say=t=>{$("#um").textContent=t};if(!fs.length)return;say("읽는 중입니다");try{SAVE.d=await LW2Save.read(fs,say);save()}catch(e){$("#um").innerHTML=`<span class="warn">${esc(e.message)}</span>`}};
+  $("#f1").onchange=e=>go([...e.target.files]); $("#f2").onchange=e=>go([...e.target.files]); if(!("webkitdirectory" in document.createElement("input"))||matchMedia("(pointer:coarse)").matches) $("#fdl").hidden=true;
+  const u=$("#up"); u.ondragover=e=>{e.preventDefault();u.classList.add("on")}; u.ondragleave=()=>u.classList.remove("on"); u.ondrop=e=>{e.preventDefault();u.classList.remove("on");go([...e.dataTransfer.files])};
+}
+function save(){
+  const S=SAVE.d; if(!S){ $("#out").innerHTML=`<p class="lede" style="margin-top:16px">세이브를 읽으면 가진 몬스터의 실제 능력치와 지금 파티로 이길 수 있는 지역을 보여 줍니다. 계산기와 시뮬에서도 바로 불러올 수 있습니다.</p>${upBox()}`; bindUp(); return; }
+  const my=mine(), us=my.map(saveUnit), own=new Set(my.map(x=>x.m)), caves=S.map.flatMap(m=>m.caves).filter(c=>CAVE[c[0]]), clr=caves.filter(c=>c[1]).map(c=>CAVE[c[0]]), todo=caves.filter(c=>!c[1]).map(c=>CAVE[c[0]]);
+  const worn=new Set(my.flatMap(x=>x.eq.map(e=>e[1]))), free=Object.entries(S.card).filter(([i,c])=>!worn.has(i)&&(c.t==="w"?WEP:ARM)[c.id]).map(x=>x[1]);
+  const up=x=>{const m=MON[x.m],g=D.grow[m.gr+"_"+m.r];return x.l>=m.mx?null:[g.need[x.l],g.gold[x.l-1]]};
+  $("#out").innerHTML=`<div class="stt sum">${[["몬스터",`${own.size} / ${D.mon.length}`],["클리어한 지역",`${clr.length} / ${D.cave.length}`],["직업",`${S.job.length} / ${D.job.length}`],["장비",Object.keys(S.card).length]].map(([k,v])=>`<div><em>${k}</em><b>${v}</b></div>`).join("")}</div>
+   ${S.party.map((p,i)=>{const a=partyOf(p);return a.length?blk(`파티 ${i+1}`,`<div class="foe">${a.map(u=>`<span>${pic(MON[u.m].i)}</span>`).join("")}</div><p>${a.map(u=>`${lM(u.m)} <span class="muted">Lv ${u.l}</span>`).join(", ")}</p><p class="fine">출격 코스트 ${a.reduce((q,u)=>q+MON[u.m].pt,0)} / 14 <button type="button" class="chip" data-act="tosim" data-i="${i}">이 파티로 시뮬</button> <button type="button" class="chip" data-act="scan" data-i="${i}">갈 수 있는 지역 찾기</button></p><div id="sc${i}"></div>`):""}).join("")}
+   <h2>몬스터<small>${my.length}마리</small></h2><div class="list">${my.map((x,i)=>{const u=us[i],s=G.stats(u),n=up(x),m=MON[x.m];return `<div class="item"><details class="mb plain"><summary>${pic(m.i)}<span class="nm"><b>${rk(m.r)}${esc(m.n)} Lv ${x.l}</b><span class="sub">${uLine(u)}</span><span class="sub num">HP ${s.hp}${s.mp?" · MP "+s.mp:""} · ATK ${s.atk} · DEF ${s.def}${s.mag?" · MAG "+s.mag:""}${s.heal?" · HEAL "+s.heal:""} · RES ${s.res} · SPD ${s.spd}</span><span class="sub">${n?`다음 레벨 카드 ${x.own} / ${n[0]}장${x.own>=n[0]?` <span class="tag g">카드 충분, ${nf(n[1])} 골드</span>`:""}`:"최대 레벨"}</span></span></summary><div class="in">${statBox(u)}<dl class="dgrid">${cell("장비",u.c.map(c=>linkOf(c[0],c[1])+(c[2]?` <span class="fine">${enTxt(c[2])}</span>`:"")).join("<br>")||"없음",1)}${cell("직업",x.jobs.filter(j=>JOB[j[0]]).map(j=>`${lJ(j[0])} Lv ${j[1]}${j[1]<20?` <span class="fine">경험치 ${nf(j[2])} / ${nf(JOB[j[0]].ex[j[1]-1])}</span>`:""}`).join("<br>"),1)}${cell("모은 카드",x.got+"장")}</dl><p><a class="j" href="#mon/${m.id}">도감에서 보기</a> · <button type="button" class="chip" data-act="tocalc" data-i="${x.id}">계산기로</button></p></div></details></div>`}).join("")}</div>
+   ${blk("건물",S.bld.filter(b=>BLD[b.id]).map(b=>`${lB(b.id)} <span class="muted">Lv ${b.l}${b.up?" (레벨업 중)":""}</span>`).join(", "))}
+   ${blk("안 쓰는 장비",free.length?`<p>${free.map(c=>linkOf(c.t,c.id)+(c.en.length?` <span class="fine">${enTxt(Object.fromEntries(c.en))}</span>`:"")).join(", ")}</p>`:"")}
+   ${blk("지역",fold(`발견했지만 아직 클리어하지 않은 곳 ${todo.length}곳`,`<ul>${todo.sort((a,b)=>a.lv-b.lv).map(c=>`<li>${lC(c.id)} <span class="muted">Lv ${c.lv}</span> ${rewards(c)}</li>`).join("")}</ul>`)+fold(`클리어한 곳 ${clr.length}곳`,`<p>${clr.sort((a,b)=>a.lv-b.lv).map(c=>`${lC(c.id)} <span class="muted">Lv ${c.lv}</span>`).join(", ")}</p>`))}
+   ${blk("세이브 바꾸기",`<p class="fine">${new Date(S.at).toLocaleString("ko-KR")} 에 읽은 내용이며 이 브라우저에만 남아 있습니다.${S.bad?` 읽지 못한 파일이 ${S.bad}개 있습니다.`:""} <button type="button" class="chip" data-act="wipe">지우기</button></p>${upBox()}`)}`;
+  bindUp();
+}
+function scan(i){
+  const box=$("#sc"+i), us=partyOf(SAVE.d.party[i]), cs=SAVE.d.map.flatMap(m=>m.caves).filter(c=>CAVE[c[0]]); box.innerHTML='<p class="muted">계산하는 중입니다…</p>';
+  const A=cs.filter(c=>!c[1]&&battles(CAVE[c[0]]).length).map(c=>CAVE[c[0]]).sort((a,b)=>a.lv-b.lv), B=cs.filter(c=>c[1]&&CAVE[c[0]].w.length).map(c=>CAVE[c[0]]), ra=[],rb=[]; let k=0;
+  const tick=()=>{ if(!document.contains(box)) return; const t=performance.now(); while(performance.now()-t<40&&k<A.length+B.length){ if(k<A.length) ra.push([A[k],simFirst(us,A[k],200).ok]); else {const c=B[k-A.length],r=simTrain(us,c,60,2),j=r.H.indexOf(2);rb.push([c,r.ok[j],r.ex[j]/2])} k++ }
+    if(k<A.length+B.length){box.innerHTML=`<p class="muted">계산하는 중입니다… ${k} / ${A.length+B.length}</p>`;return setTimeout(tick,0)}
+    rb.sort((x,y)=>y[2]-x[2]); box.innerHTML=(ra.length?`<p style="margin-top:10px"><b>아직 클리어하지 않은 곳의 성공률</b></p>`+tbl(["지역","Lv","성공","보상"],ra.sort((x,y)=>y[1]-x[1]||x[0].lv-y[0].lv).map(([c,x])=>[`<a class="j" href="#sim/${c.id}" data-first="${i}">${esc(c.n)}</a>`,c.lv,`<span class="tag ${tone(x)}">${PC(x)}</span>`,lockTxt(c)+rewards(c)||"-"])):"")+(rb.length?`<p style="margin-top:10px"><b>2시간 수련으로 경험치가 많은 곳</b></p>`+tbl(["지역","Lv","무사히 끝남","시간당 경험치"],rb.slice(0,8).map(([c,x,e])=>[`<a class="j" href="#sim/${c.id}" data-train="${i}">${esc(c.n)}</a>`,c.lv,`<span class="tag ${tone(x)}">${PC(x)}</span>`,P1(e)])):"")+'<p class="fine">한 곳에 200번(수련은 60번)씩 돌린 어림값입니다. 이름을 누르면 시뮬에서 자세히 돌립니다.</p>'; };
+  setTimeout(tick,20);
+}
+
+/* ── 조작 ── */
+const setParty=i=>{const a=partyOf(SAVE.d.party[i]);PL.sim=PL.sim||{};for(let k=0;k<4;k++)PL.sim[k]=a[k]||null;PL.sim.op=null};
+const redraw=()=>{const f=document.activeElement&&document.activeElement.id,y=scrollY,[t]=location.hash.slice(1).split("/");keep();V[t==="calc"||t==="sim"?t:"sim"]();if(f&&document.getElementById(f))document.getElementById(f).focus({preventScroll:true});scrollTo(0,y)};
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.u&&t.dataset.k){edit(t.dataset.u,t.dataset.k,t.value);redraw()}});
+document.addEventListener("click",e=>{
+  const l=e.target.closest("[data-first],[data-train]"); if(l){setParty(+(l.dataset.first??l.dataset.train));PL.sim.md=l.dataset.train!==undefined?"train":"first";keep();return}
+  const b=e.target.closest("[data-act]"); if(!b) return; const a=b.dataset.act,i=b.dataset.i;
+  if(a==="basic"||a==="strip"){const [o,k]=slot(b.dataset.u);o[k].c=a==="basic"?basic(MON[o[k].m]):[];redraw()}
+  if(a==="party"){setParty(+i);redraw()} if(a==="md"){PL.sim.md=i;redraw()} if(a==="again") redraw();
+  if(a==="tosim"){setParty(+i);keep();location.hash="#sim"} if(a==="scan") scan(+i);
+  if(a==="tocalc"){PL.calc={...(PL.calc||{}),me:saveUnit(SAVE.d.mon.find(x=>x.id===i)),to:0};keep();location.hash="#calc"}
+  if(a==="wipe"){LW2Save.clear();SAVE.d=null;save();scrollTo(0,0)}
+});
+TABS.splice(1,0,["save","내 세이브"],["calc","계산기"],["sim","시뮬"]); V.save=save; V.calc=calc; V.sim=sim;
+go();
