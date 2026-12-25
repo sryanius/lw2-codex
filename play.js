@@ -203,30 +203,43 @@ function scan(i){
 /* ── 카드 모으기 추천 ── */
 const H12=[1,2,3,4,5,6,7,8,9,10,11,12], SAFE=.9, PLAN={key:"",r:null,no:0};
 function planInit(){const S=SAVE.d;if(PL.planAt!==S.at||!PL.plan){PL.plan=S.party.map(p=>[0,1,2,3].map(i=>p.ids[i]||null));PL.planAt=S.at} PL.cap=PL.cap||8}
-const planUs=p=>PL.plan[p].map(i=>SAVE.d.mon.find(x=>x.id===i)).filter(x=>x&&MON[x.m]).map(saveUnit), planKey=()=>JSON.stringify([PL.planAt,PL.plan]);
+const planUs=p=>PL.plan[p].map(i=>SAVE.d.mon.find(x=>x.id===i)).filter(x=>x&&MON[x.m]).map(saveUnit), planKey=()=>JSON.stringify([PL.planAt,PL.plan]), pickKey=()=>planKey()+"|"+(PL.pm||"");
+/* 카드를 모을 몬스터 고르기: 내 몬스터, 그리고 깬 지역의 수련에 나오지만 아직 없는 몬스터 */
+function pickOpts(){ const my=mine().filter((x,i,a)=>a.findIndex(y=>y.m===x.m)===i), has=new Set(my.map(x=>x.m)), no=[...new Set(knownCaves().filter(c=>c[1]).flatMap(c=>Object.keys(drops(CAVE[c[0]]))))].filter(m=>!has.has(m)).map(m=>MON[m]).sort((a,b)=>a.r-b.r||a.n.localeCompare(b.n)); if(PL.pm&&!MON[PL.pm]) PL.pm="";
+  return opt("","모든 몬스터 (오래 걸림)",!PL.pm)+`<optgroup label="내 몬스터">${my.map(x=>opt(x.m,`${MON[x.m].n} Lv ${x.l}`,x.m===PL.pm)).join("")}</optgroup>`+(no.length?`<optgroup label="아직 없는 몬스터">${no.map(m=>opt(m.id,m.n,m.id===PL.pm)).join("")}</optgroup>`:""); }
 const safeH=(ok,cap)=>{let h=0;while(h<cap&&ok[h]>=SAFE)h++;return h};
 function planBox(){
   planInit(); const o=id=>opt("","빈 자리",!id)+mine().map(x=>opt(x.id,`${MON[x.m].n} Lv ${x.l}`,x.id===id)).join("");
   return blk("파티 짜기와 추천",`<p class="fine">구성을 바꿔 가며 추천을 받을 수 있습니다. 다른 파티에 있는 몬스터를 고르면 서로 자리를 바꿉니다. 게임에는 영향을 주지 않습니다.</p>
    ${PL.plan.map((a,p)=>`<div class="fd wide"><span>파티 ${p+1} <span class="fine">(출격 코스트 ${planUs(p).reduce((q,u)=>q+MON[u.m].pt,0)} / 14)</span></span><div class="ps">${a.map((id,i)=>`<select id="pl-${p}-${i}" data-pl="${p}.${i}" aria-label="파티 ${p+1}의 ${i+1}번째">${o(id)}</select>`).join("")}</div></div>`).join("")}
    <p style="margin-top:10px"><button type="button" class="chip" data-act="planreset">세이브의 구성으로</button></p>
-   <h4>카드 모으기 좋은 수련</h4><p class="fine">깬 지역의 수련을 파티마다 돌려 보고, 성공률이 90% 아래로 떨어지지 않는 시간과 모이는 카드를 알려 줍니다.</p>
-   <p><button type="button" class="btn" data-act="plan">추천 받기</button> <label class="fine">한 번에 보낼 시간 <select id="pl-cap">${[2,4,6,8,10,12].map(h=>opt(h,h+"시간까지",h===PL.cap)).join("")}</select></label></p><div id="plo" aria-live="polite">${PLAN.r&&PLAN.key===planKey()?planOut():""}</div>
+   <h4>카드 모으기 좋은 수련</h4><p class="fine">깬 지역의 수련을 파티마다 돌려 보고, 성공률이 90% 아래로 떨어지지 않는 시간과 모이는 카드를 알려 줍니다. 몬스터를 고르면 그 카드가 나오는 지역만 계산해서 빠릅니다.</p>
+   <p><label class="fine">모을 몬스터 <select id="pl-mon">${pickOpts()}</select></label> <button type="button" class="btn" data-act="plan">추천 받기</button> <label class="fine">한 번에 보낼 시간 <select id="pl-cap">${[2,4,6,8,10,12].map(h=>opt(h,h+"시간까지",h===PL.cap)).join("")}</select></label></p><div id="plo" aria-live="polite">${PLAN.r&&PLAN.key===pickKey()?planOut():""}</div>
    ${fitBox()}`);
 }
 function planCalc(){
-  const box=$("#plo"), key=planKey(), no=++PLAN.no, P=PL.plan.map((_,p)=>planUs(p)), cs=SAVE.d.map.flatMap(m=>m.caves).filter(c=>c[1]&&CAVE[c[0]]&&CAVE[c[0]].w.length).map(c=>({c:CAVE[c[0]],d:drops(CAVE[c[0]]),ok:[]}));
-  if(!cs.length){box.innerHTML='<p class="muted">아직 수련을 보낼 수 있는 지역이 없습니다.</p>';return}
+  const box=$("#plo"), key=pickKey(), pm=PL.pm||"", no=++PLAN.no, P=PL.plan.map((_,p)=>planUs(p)), cs=SAVE.d.map.flatMap(m=>m.caves).filter(c=>c[1]&&CAVE[c[0]]&&CAVE[c[0]].w.length).map(c=>({c:CAVE[c[0]],d:drops(CAVE[c[0]]),ok:[]})).filter(x=>!pm||x.d[pm]);
+  if(!cs.length&&!pm){box.innerHTML='<p class="muted">아직 수련을 보낼 수 있는 지역이 없습니다.</p>';return}
   const jobs=[]; cs.forEach(x=>P.forEach((us,p)=>{x.ok[p]=H12.map(()=>0);if(us.length)jobs.push([x,p,40])})); let k=0, second=false, all=jobs.length;
-  /* 먼저 모두 40번씩 훑고, 추천에 나올 만한 곳만 300번씩 다시 돌린다 */
-  const pickAgain=()=>{const s=new Set(), own=[...new Set(mine().map(x=>x.m))]; for(const cap of [2,4,6,8,10,12]) P.forEach((us,p)=>{ if(!us.length)return; const h=x=>Math.min(cap,safeH(x.ok[p].map(v=>v+.05),12)), top=(f,n)=>cs.map(x=>[f(x)*h(x),x]).filter(q=>q[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,n).forEach(q=>s.add(cs.indexOf(q[1])+"."+p)); top(x=>Object.values(x.d).reduce((a,b)=>a+b,0),6); own.forEach(m=>top(x=>x.d[m]||0,3)) }); return [...s].map(q=>{const [i,p]=q.split(".");return [cs[+i],+p,300]})};
+  /* 먼저 모두 40번씩 훑고, 추천에 나올 만한 곳만 300번씩 다시 돌린다. 몬스터를 골랐으면 파티마다 그 카드가 많이 모일 곳만 다시 돌린다 */
+  const pickAgain=()=>{if(pm) return P.flatMap((us,p)=>us.length?cs.map(x=>[x.d[pm]*safeH(x.ok[p].map(v=>v+.05),PL.cap),x]).filter(q=>q[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,8).map(q=>[q[1],p,300]):[]); const s=new Set(), own=[...new Set(mine().map(x=>x.m))]; for(const cap of [2,4,6,8,10,12]) P.forEach((us,p)=>{ if(!us.length)return; const h=x=>Math.min(cap,safeH(x.ok[p].map(v=>v+.05),12)), top=(f,n)=>cs.map(x=>[f(x)*h(x),x]).filter(q=>q[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,n).forEach(q=>s.add(cs.indexOf(q[1])+"."+p)); top(x=>Object.values(x.d).reduce((a,b)=>a+b,0),6); own.forEach(m=>top(x=>x.d[m]||0,3)) }); return [...s].map(q=>{const [i,p]=q.split(".");return [cs[+i],+p,300]})};
   const tick=()=>{ if(no!==PLAN.no||!document.contains(box)) return; const t=performance.now(); while(performance.now()-t<40&&k<jobs.length){const [x,p,n]=jobs[k++];x.ok[p]=simTrain(P[p],x.c,n,H12).ok}
     if(k>=jobs.length&&!second){second=true;jobs.push(...pickAgain())}
-    if(k<jobs.length){box.innerHTML=`<p class="muted">파티마다 수련을 돌려 보는 중입니다… ${second?Math.round(30+70*(k-all)/(jobs.length-all)):Math.round(30*k/all)}%</p>`;return setTimeout(tick,0)}
-    PLAN.key=key;PLAN.r=cs;box.innerHTML=planOut(); };
+    if(k<jobs.length){box.innerHTML=`<p class="muted">${pm?`${esc(MON[pm].n)} 카드가 나오는 ${cs.length}곳을 `:""}파티마다${pm?"":" 수련을"} 돌려 보는 중입니다… ${second?Math.round(30+70*(k-all)/(jobs.length-all)):Math.round(30*k/all)}%</p>`;return setTimeout(tick,0)}
+    PLAN.key=key;PLAN.r=cs;PLAN.m=pm;box.innerHTML=planOut(); };
   box.innerHTML='<p class="muted">계산하는 중입니다…</p>'; setTimeout(tick,20);
 }
+/* 고른 몬스터 하나: 카드가 나오는 깬 지역을 파티마다 견준다 */
+function planOne(){
+  const id=PLAN.m, m=MON[id], cap=PL.cap, x=mine().find(x=>x.m===id), need=x&&x.l<m.mx?D.grow[m.gr+"_"+m.r].need[x.l]:0, lack=x?Math.max(0,need-x.own):0, cnt=n=>n<.95?P1(n):Math.round(n), ps=PL.plan.map((_,p)=>p).filter(p=>planUs(p).length);
+  const L=PLAN.r.map(q=>{const hs=PL.plan.map((_,p)=>ps.includes(p)?safeH(q.ok[p],cap):0),h=Math.max(...hs);return {q,hs,h,p:hs.indexOf(h),n:q.d[id]*h}}), A=L.filter(b=>b.h).sort((a,b)=>b.n-a.n||b.q.c.tg-a.q.c.tg), B=L.filter(b=>!b.h).sort((a,b)=>Math.max(...ps.map(p=>b.q.ok[p][0]))-Math.max(...ps.map(p=>a.q.ok[p][0]))||a.q.c.lv-b.q.c.lv);
+  const cell=(b,p)=>{const ok=b.q.ok[p],h=b.hs[p];return h?`<b>${h}시간, ${cnt(b.q.d[id]*h)}장</b><br><span class="fine">성공 ${PC(ok[h-1])}</span>`:`<span class="muted">위험</span><br><span class="fine">1시간 ${PC(ok[0])}</span>`}, tb=a=>tbl(["지역",...ps.map(p=>"파티 "+(p+1))],a.map(b=>[`<a class="j" href="#sim/${b.q.c.id}" data-plan="${b.h?b.p:ps[0]}">${esc(b.q.c.n)}</a> <span class="muted">Lv ${b.q.c.lv}</span><br><span class="fine">시간당 ${b.q.d[id].toFixed(2)}장, ${nf(Math.round(b.q.c.tg))}골드</span>`,...ps.map(p=>cell(b,p))]));
+  const b=A[0], found=new Set(knownCaves().map(c=>c[0])), here=new Set(PLAN.r.map(q=>q.c.id)), nx=(trainAt[id]||[]).map(a=>CAVE[a[0]]).filter(c=>!here.has(c.id)).sort((p,q)=>found.has(q.id)-found.has(p.id)||p.lv-q.lv)[0];
+  return `<h4>${lM(id)} 카드 모으기 좋은 곳</h4><p>${x?`Lv ${x.l}, ${need?`카드 ${x.own} / ${need}장`:"최대 레벨"}${need&&!lack?' <span class="tag g">레벨업 가능</span>':""}`:"아직 없는 몬스터입니다."}${b?`<br><b>${esc(b.q.c.n)}</b>에 ${b.h}시간 보내면 약 ${cnt(b.n)}장 모입니다. <span class="muted">(파티 ${ps.filter(p=>b.hs[p]===b.h).map(p=>p+1).join(", ")})</span>${lack?` 다음 레벨까지 ${lack}장 남아 약 ${Math.ceil(lack/b.n)}번 걸립니다.`:""}`:PLAN.r.length?"<br>지금 파티로는 1시간도 안심하고 보낼 곳이 없습니다.":"<br>깬 지역의 수련에서는 나오지 않습니다."}</p>`+(A.length?tb(A.slice(0,10)):"")+(A.length>10?fold(`그 밖에 보낼 수 있는 곳 ${A.length-10}곳`,tb(A.slice(10))):"")+(B.length?fold(`모든 파티가 1시간도 위험한 곳 ${B.length}곳`,tb(B),!A.length):"")+
+   (nx?`<p class="fine">다음으로 모을 수 있게 될 곳은 ${lC(nx.id)} (Lv ${nx.lv}) 입니다. ${found.has(nx.id)?"깨면":"발견해 깨면"} 수련을 보낼 수 있습니다.</p>`:"")+'<p class="fine">카드 수는 평균이라 몇 장씩 오르내립니다. 도중에 전멸하면 보상을 받지 못합니다. 지역 이름을 누르면 시뮬에서 시간별 성공률을 볼 수 있습니다.</p>';
+}
 function planOut(){
+  if(PLAN.m) return planOne();
   const cs=PLAN.r, cap=PL.cap, np=PL.plan.length, tot=x=>Object.values(x.d).reduce((a,b)=>a+b,0), go=(x,p)=>`<a class="j" href="#sim/${x.c.id}" data-plan="${p}">${esc(x.c.n)}</a>`, cnt=n=>n<.95?P1(n):Math.round(n);
   const pt=PL.plan.map((_,p)=>{ if(!planUs(p).length) return ""; const a=cs.map(x=>[x,safeH(x.ok[p],cap)]).filter(q=>q[1]).sort((q,w)=>tot(w[0])*w[1]-tot(q[0])*q[1]).slice(0,5);
     return `<h4>파티 ${p+1}: 카드가 많이 모이는 곳</h4>`+(a.length?tbl(["지역","보낼 시간","성공","카드","누구 카드"],a.map(([x,h])=>[go(x,p),h+"시간",`<span class="tag ${tone(x.ok[p][h-1])}">${PC(x.ok[p][h-1])}</span>`,"약 "+cnt(tot(x)*h)+"장",Object.entries(x.d).sort((q,w)=>w[1]-q[1]).slice(0,3).map(([m,d])=>`${esc(MON[m].n)} ${cnt(d*h)}`).join(", ")])):'<p class="muted">1시간도 안심하고 보낼 곳이 없습니다.</p>') }).join("");
@@ -304,7 +317,8 @@ const planDraw=f=>{const e=$("#plo").closest(".blk");e.outerHTML=planBox();trFil
 const redraw=()=>{const f=document.activeElement&&document.activeElement.id,y=scrollY,[t]=location.hash.slice(1).split("/");keep();V[t==="calc"||t==="sim"?t:"sim"]();if(f&&document.getElementById(f))document.getElementById(f).focus({preventScroll:true});scrollTo(0,y)};
 document.addEventListener("change",e=>{const t=e.target;
   if(t.dataset.pl){const [p,i]=t.dataset.pl.split(".").map(Number),old=PL.plan[p][i],v=t.value||null;if(v)PL.plan.forEach((a,q)=>a.forEach((x,j)=>{if(x===v)PL.plan[q][j]=old}));PL.plan[p][i]=v;keep();planDraw(t.id);return}
-  if(t.id==="pl-cap"){PL.cap=+t.value;keep();if(PLAN.r&&PLAN.key===planKey())$("#plo").innerHTML=planOut();if((PL.ft||"")[0]==="t"){FIT.no++;$("#fto").innerHTML=""}return}
+  if(t.id==="pl-mon"){PL.pm=t.value;PLAN.no++;keep();if(PL.pm)planCalc();else $("#plo").innerHTML="";return}
+  if(t.id==="pl-cap"){PL.cap=+t.value;keep();if(PLAN.r&&PLAN.key===pickKey())$("#plo").innerHTML=planOut();if((PL.ft||"")[0]==="t"){FIT.no++;$("#fto").innerHTML=""}return}
   if(t.id==="ft-to"||t.id==="ft-all"){if(t.id==="ft-to")PL.ft=t.value;else PL.fal=t.checked;FIT.no++;keep();$("#fto").innerHTML="";return}
   if(t.dataset.u&&t.dataset.k){edit(t.dataset.u,t.dataset.k,t.value);redraw()}});
 document.addEventListener("click",e=>{
