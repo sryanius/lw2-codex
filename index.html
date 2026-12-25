@@ -285,7 +285,7 @@ function chestTxt(e){ const v=[e.w&&lW(e.w),e.a&&lA(e.a),e.i&&`<b>${esc(ITEM[e.i
 const rewards=c=>[c.job?`<span class="tag p">직업 ${esc(JOB[c.job].n)}</span>`:"",c.bd?`<span class="tag b">건물 ${esc(BLD[c.bd].n)}</span>`:"",c.mat?`<span class="tag g">재료 ${esc(ITEM[c.mat].n)}</span>`:"",c.gear?'<span class="tag y">장비 상자</span>':"",c.item?'<span class="tag y">열쇠·아이템 상자</span>':"",c.next?'<span class="tag r">다음 지도</span>':"",c.boss?'<span class="tag r">보스 지역</span>':""].join("");
 function caveDetail(c){
   let n=0; const steps=c.ev.map(e=>{
-    if(e.k===30){ n++; return fold(`${e.b?'<span class="tag r">강적</span>':'<span class="tag">전투</span>'}${names(e.f)}${pct(e.p)}`,`${e.f.map(foe).join("")}<p class="fine" style="margin-top:6px">경험치 ${nf(sum(e.f,"x")*(e.b?10:1))}${e.b?" (강적은 10배)":""} · 골드 약 ${nf(sum(e.f,"g"))}${e.bh?` · 보스 HP +${nf(e.bh)}`:""}</p>`); }
+    if(e.k===30){ n++; return fold(`${e.b?'<span class="tag r">강적</span>':'<span class="tag">전투</span>'}${names(e.f)}${pct(e.p)}`,`${e.f.map(foe).join("")}<p class="fine" style="margin-top:6px">경험치 ${nf(sum(e.f,"x")*(e.b?10:1))}${e.b?" (강적은 10배, 깬 뒤 재탐험에는 나오지 않음)":""} · 골드 약 ${nf(sum(e.f,"g"))}${e.bh?` · 보스 HP +${nf(e.bh)}`:""}</p>`); }
     if(e.k===70) return `<div class="step"><span class="tag y">상자</span>${chestTxt(e)}${e.key?` · ${esc(ITEM[e.key].n)} 필요`:""}</div>`;
     if(e.k===20) return `<div class="step"><span class="tag w">문</span>${e.key?`${esc(ITEM[e.key].n)} 필요`:"잠기지 않은 문"}${pct(e.p)}</div>`;
     return ""; }).join("");
@@ -446,7 +446,7 @@ function rule(){
    f(`몬스터 카드는 전투마다 최대 1장 ${OK}`,`<p>쓰러뜨린 적마다 차례로 뽑습니다. S+ 2.8%, S 5.5%, A 8%, B 13%, C 22% 이고 한 장이 나오면 멈춥니다.</p><p class="fine">이긴 전투 531번에서 예상은 173장, 실제는 166장이었고 한 전투에 두 장이 나온 적은 없습니다. 기록에는 B 와 C 랭크가 대부분이라 S+, S, A 의 확률은 맞춰 보지 못했습니다.</p>`)+
    f(`이벤트 확률은 100, 80, 50, 30, 10, 4, 1.5, 0.2% 가운데 하나 ${RD}`,`<p>지역 화면의 % 표시가 이것입니다. 표시가 없으면 항상 일어납니다.</p>`))}
   ${blk("모험 시간",
-   f(`첫 도전은 바로 결과, 클리어한 곳의 재탐험은 이벤트마다 10분 ${RD}`,`<p>같은 지역의 재도전은 하루에 한 번이고, 기도 20 을 쓰면 다시 할 수 있습니다.</p>`)+
+   f(`첫 도전은 바로 결과, 클리어한 곳의 재탐험은 이벤트마다 10분 ${RD}`,`<p>아직 못 깬 지역의 도전은 하루에 한 번이고, 기도 20 을 쓰면 다시 할 수 있습니다. 깬 지역의 재탐험과 수련에는 횟수 제한이 없습니다.</p>`)+
    f(`수련은 10분마다 50% 확률로 전투, 최대 12시간 ${OK}`,`<p>기록에서 2시간 수련의 전투는 3~9번이었습니다. 재료가 나오는 지역은 20분마다 1/18 확률로 재료를 얻습니다.</p>`))}
   ${blk("장비",
    f(`무기 수치는 종류와 레벨로 정해짐 ${OK}`,tbl(["종류","Lv 1","Lv 10","Lv 18","SPD","칸"],Object.entries(D.wk).map(([k,n])=>[n,...[1,10,18].map(l=>wv(+k,l)),{10:0,11:-1,12:-5,13:-4,14:-1,15:-3,16:-3}[k],k==12?2:1])))+
@@ -455,7 +455,7 @@ function rule(){
    f(`판매가는 구매가의 1/5 ${RD}`,`<p>나누어떨어지지 않으면 소수점 아래를 버립니다.</p>`)+
    f(`강화 재료는 강화 단계까지 같은 장비 ${RD}`,`<p>한 번 할 때마다 새 능력이 하나 붙고, 같은 능력은 3단계까지 오릅니다. 방어 무시는 단계마다 10%, 첫 타격과 빈사 피해는 15% × 단계 + 15%, 물리 반사는 30% × 단계 + 10%, 마법 MP 절감은 10% × 단계 + 5% 입니다.</p><p>피해, DEF 같은 능력치 강화는 같은 종류의 한 레벨 위 장비와의 차이만큼 오르고, 단계마다 적어도 1 은 오릅니다. 최대 HP 는 단계마다 장비 레벨 + 4 입니다.</p>`))}
   ${blk("몬스터 모으기",
-   f("몬스터 카드를 노린다면 재탐험, 전투를 반복하려면 수련","<p>재탐험은 상자와 정해진 적을 다시 만나고, 수련은 정한 시간 동안 전투만 이어집니다.</p>")+
+   f(`카드와 경험치는 수련, 상자는 재탐험 ${RD}`,"<p>깬 지역을 재탐험하면 강적이 나오지 않고, 재료가 있는 지역이면 그 자리에서 절반 확률로 재료 상자가 나옵니다. 시간당 경험치와 카드는 견줄 수 있는 238곳 모두 수련이 많았고, 골드도 222곳에서 수련이 많았습니다.</p>")+
    f(`융합은 같은 랭크끼리, 재료 카드의 절반을 넘김 ${RD}`,`<p>재료 몬스터는 사라집니다. 누적 카드가 2장 이상이어야 재료로 쓸 수 있습니다.</p>`)+
    f(`연성소 하루 카드: C 12, B 9, A 7 ${RD}`,`<p>연성소 레벨 1 기준입니다. 레벨 2 는 1.5배, 3 은 2배, 4 는 3배입니다.</p>`))}`;
 }
@@ -496,6 +496,6 @@ $("#foot").textContent=`LostWorld2 ${D.ver} 기준입니다. 게임이 업데이
 </script>
 <script src="builddata.js?v=f79d5050"></script>
 <script src="build.js?v=0a04f572"></script>
-<script src="play.js?v=0ae58d37"></script>
+<script src="play.js?v=53a3d20d"></script>
 </body>
 </html>
