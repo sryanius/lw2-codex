@@ -206,6 +206,8 @@ const el=k=>`<span class="el"><img src="${src("el_"+k)}" alt="">${D.el[k]}</span
 const rk=r=>`<span class="rk rk${r}">${D.rk[r]}</span>`;
 const pct=p=>p>=100?"":` <span class="tag w">${p}%</span>`;
 const dur=m=>m<60?m+"분":(Math.floor(m/60)+"시간"+(m%60?" "+m%60+"분":""));
+/* 경험치는 파티 합계라 끝났을 때 살아 있는 몬스터끼리 나눠 받는다. n 마리가 모두 살았을 때 한 마리 몫 */
+const xpEach=(x,n)=>nf(Math.floor(x/(n||4)));
 const fold=(s,b,open)=>`<details class="f"${open?" open":""}><summary>${s}</summary><div class="in">${b}</div></details>`;
 const blk=(h,b)=>b?`<section class="blk"><h3>${h}</h3>${b}</section>`:"";
 const cell=(k,v,w)=>v===""||v==null?"":`<div${w?' class="wide"':""}><dt>${k}</dt><dd>${v}</dd></div>`;
@@ -295,7 +297,7 @@ function caveDetail(c){
   const msg=c.ev.filter(e=>e.s).map(e=>`<li>${esc(e.s)}</li>`).join("");
   const r=[c.job&&`직업 ${lJ(c.job)}`,c.bd&&`건물 ${lB(c.bd)}`,c.mat&&`재료 ${esc(ITEM[c.mat].n)}`,c.next&&`다음 지도 「${esc(D.maps[c.next].n)}」`].filter(Boolean).join(", ");
   return `<p class="desc">${esc(c.d)}</p>
-  <dl class="dgrid">${cell("위치",`${esc(D.maps[c.mp].n)} · <a class="j" href="#map/${c.id}">지도에서 보기</a>`)}${cell("첫 도전 보상",`경험치 약 ${nf(c.fx)}<br>골드 약 ${nf(c.fg)}`)}${c.w.length?cell("수련 1시간",`경험치 약 ${nf(c.tx)}<br>골드 약 ${nf(c.tg)}`):""}${cell("클리어하면",r,1)}</dl>
+  <dl class="dgrid">${cell("위치",`${esc(D.maps[c.mp].n)} · <a class="j" href="#map/${c.id}">지도에서 보기</a>`)}${cell("첫 도전 보상",`경험치 약 ${nf(c.fx)} <span class="fine">(네 마리면 한 마리 ${xpEach(c.fx)})</span><br>골드 약 ${nf(c.fg)}`)}${c.w.length?cell("수련 1시간",`경험치 약 ${nf(c.tx)} <span class="fine">(네 마리면 한 마리 ${xpEach(c.tx)})</span><br>골드 약 ${nf(c.tg)}`):""}${cell("클리어하면",r,1)}</dl>
   ${blk("탐험 순서",steps||'<p class="muted">전투와 상자가 없는 지역입니다.</p>')}
   ${typeof caveMine==="function"?caveMine(c):""}
   ${c.w.length?blk("수련에서 만나는 적",c.w.map(g=>fold(names(g),g.map(foe).join("")+`<p class="fine" style="margin-top:6px">경험치 ${nf(sum(g,"x"))} · 골드 약 ${nf(sum(g,"g"))}</p>`)).join("")):""}
@@ -367,8 +369,8 @@ const V={
   pass:(c,s)=>(!s.mp||c.mp==s.mp)&&(!s.rw||c[s.rw])&&(s.lv===undefined||s.lv===""||c.lv==s.lv),
   sort:(a,s)=>[...a].sort((x,y)=>s.sort==="lv"?x.mp-y.mp||x.lv-y.lv||x.no-y.no:(y[s.sort]||0)-(x[s.sort]||0)),
   group:(a,s)=>s.sort!=="lv"?[["",a]]:Object.values(a.reduce((o,c)=>{const k=c.mp+"_"+c.lv;(o[k]=o[k]||[`${esc(D.maps[c.mp].n)} · Lv ${c.lv}`,[]])[1].push(c);return o},{})),
-  row:(c,s)=>row(c,esc(c.n),(s.sort!=="lv"?`<span class="tag">Lv ${c.lv}</span>`:"")+rewards(c)+(c.w.length?[...new Set(c.w.flat().map(f=>MON[f.m].n))].slice(0,4).map(esc).join(", "):""),[c.w.length?["수련 EXP/시간",nf(c.tx),s.sort==="tx"]:null,c.w.length?["골드/시간",nf(c.tg),s.sort==="tg"]:null,["첫 EXP",nf(c.fx),s.sort==="fx"],["첫 골드",nf(c.fg),s.sort==="fg"]],null),
-  detail:caveDetail,note:'<p class="fine">수련은 10분마다 50% 확률로 전투가 일어나고, 나오는 적 조합은 고르게 뽑힙니다. 표의 숫자는 모두 이겼을 때의 평균입니다.</p>'}); },
+  row:(c,s)=>row(c,esc(c.n),(s.sort!=="lv"?`<span class="tag">Lv ${c.lv}</span>`:"")+rewards(c)+(c.w.length?[...new Set(c.w.flat().map(f=>MON[f.m].n))].slice(0,4).map(esc).join(", "):""),[c.w.length?["수련 EXP/시간",`${nf(c.tx)} (${xpEach(c.tx)})`,s.sort==="tx"]:null,c.w.length?["골드/시간",nf(c.tg),s.sort==="tg"]:null,["첫 EXP",`${nf(c.fx)} (${xpEach(c.fx)})`,s.sort==="fx"],["첫 골드",nf(c.fg),s.sort==="fg"]],null),
+  detail:caveDetail,note:'<p class="fine">수련은 10분마다 50% 확률로 전투가 일어나고, 나오는 적 조합은 고르게 뽑힙니다. 표의 숫자는 모두 이겼을 때의 평균입니다. EXP 는 파티 합계이고, 괄호는 네 마리가 나눠 받을 때 한 마리 몫입니다.</p>'}); },
  bld(){ listView("bld",{data:[...D.bld].sort((a,b)=>Math.min(...a.cv.map(c=>CAVE[c].lv),99)-Math.min(...b.cv.map(c=>CAVE[c].lv),99)),ph:"건물 이름·설명 검색",text:b=>b.n+" "+b.d,pass:()=>true,
   row:b=>row(b,esc(b.n),esc(b.d.split("\n")[0]),[["최고 Lv",b.cv.length],["건설비",nf(b.lv[0][1])]],b.i),detail:bldDetail}); },
  guild(){ $("#out").innerHTML=`<p class="lede" style="margin-top:16px">길드원이 하루에 한 번씩 도전해 보스의 HP 를 함께 깎습니다. 한 번에 최대 5턴이고, 24시간 안에 쓰러뜨리면 성공입니다.</p>`+D.guild.map(g=>`<h2>${esc(g.n)}<small>Lv ${g.lv}, 적 ${g.e.length}마리, HP 합계 ${nf(sum(g.e,"hp"))}</small></h2><div class="list" style="padding:6px 14px">${g.e.map(f=>`<div class="foe" style="align-items:center">${pic(MON[f.m].i)}<span>${f.rb?'<span class="tag r">보스</span>':""}${lM(f.m)} <span class="muted">Lv ${f.l} · ${f.v?"전열":"후열"} · HP ${nf(f.hp)}${f.mp?" · MP "+nf(f.mp):""}</span><br><span class="gear">${[...f.w.map(lW),...f.a.map(lA),...f.k.map(lS)].join(", ")}</span>${MON[f.m].wk.length?`<br><span class="gear">약점 ${MON[f.m].wk.map(el).join("")}</span>`:""}</span></div>`).join("")}</div>`).join(""); },
@@ -445,6 +447,7 @@ function rule(){
    f(`출격 코스트: S+ 8, S 6, A 4, B 3, C 2 ${RD}`,`<p>지역마다 코스트 합계의 상한이 있고, 지금 있는 지역은 모두 14 입니다. 비행·언데드·광폭·물리 반사가 있으면 랭크가 A 이상으로 올라가 코스트도 늘어납니다.</p>`))}
   ${blk("보상",
    f(`경험치는 정해진 값, 강적이 나오는 전투는 10배 ${OK}`,`<p>성공한 모험 86건의 경험치 합계가 모두 같았습니다. 실패하면 받지 못합니다.</p>`)+
+   f(`경험치는 살아 있는 몬스터끼리 나눠 받음 ${RD}`,`<p>모험이 끝났을 때 살아 있는 몬스터 수로 합계를 나누고 소수점 아래를 버립니다. 네 마리가 모두 살면 한 마리가 1/4 을 받습니다. 쓰러진 몬스터는 받지 못하고 그 몫은 남은 몬스터에게 갑니다.</p>`)+
    f(`골드는 정해진 값에서 조금 흔들림 ${OK}`,`<p>수련 기록 61건이 모두 계산값의 0.8~1.2배였습니다. 강적이어도 골드는 10배가 되지 않습니다.</p>`)+
    f(`몬스터 카드는 전투마다 최대 1장 ${OK}`,`<p>쓰러뜨린 적마다 차례로 뽑습니다. S+ 2.8%, S 5.5%, A 8%, B 13%, C 22% 이고 한 장이 나오면 멈춥니다.</p><p class="fine">이긴 전투 531번에서 예상은 173장, 실제는 166장이었고 한 전투에 두 장이 나온 적은 없습니다. 기록에는 B 와 C 랭크가 대부분이라 S+, S, A 의 확률은 맞춰 보지 못했습니다.</p>`)+
    f(`이벤트 확률은 100, 80, 50, 30, 10, 4, 1.5, 0.2% 가운데 하나 ${RD}`,`<p>지역 화면의 % 표시가 이것입니다. 표시가 없으면 항상 일어납니다.</p>`))}
@@ -500,6 +503,6 @@ $("#foot").textContent=`LostWorld2 ${D.ver} 기준입니다. 게임이 업데이
 <script src="builddata.js?v=f79d5050"></script>
 <script src="build.js?v=0a04f572"></script>
 <script src="craft.js?v=20167385"></script>
-<script src="play.js?v=461ed91e"></script>
+<script src="play.js?v=c2824d2e"></script>
 </body>
 </html>
