@@ -74,6 +74,7 @@ h2 small{font-family:var(--sans);font-size:12px;font-weight:400;color:var(--fain
 .nums i.on{color:var(--accent);font-weight:600}
 .tag{display:inline-block;font-size:10.5px;font-weight:600;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-right:4px;line-height:1.6;white-space:nowrap;color:var(--muted)}
 .tag.g{color:var(--good)} .tag.r{color:var(--c-mon)} .tag.b{color:var(--c-place)} .tag.y{color:var(--c-item)} .tag.p{color:var(--c-job)} .tag.w{color:var(--warn)}
+.tag.soon{color:var(--warn);border-style:dashed} .soonp{margin:10px 0;padding:8px 10px;border:1px dashed var(--warn);border-radius:8px;font-size:13px;color:var(--body)}
 .rk{display:inline-block;min-width:24px;text-align:center;font-family:var(--mono);font-size:11px;font-weight:600;border-radius:4px;padding:0 5px;margin-right:6px;color:#fff;background:#66707b}
 .rk0{background:#A8327A}.rk1{background:#B4512A}.rk2{background:#7A4FA3}.rk3{background:#2F6E9E}.rk4{background:#4E7D4A}
 .el{display:inline-flex;align-items:center;gap:3px;margin-right:7px;white-space:nowrap}
@@ -202,7 +203,10 @@ const by=a=>Object.fromEntries(a.map(x=>[x.id,x]));
 const MON=by(D.mon),WEP=by(D.wep),ARM=by(D.arm),SK=by(D.sk),JOB=by(D.job),ITEM=by(D.item),CAVE=by(D.cave),BLD=by(D.bld);
 const TABS=[["home","홈"],["mon","몬스터"],["wep","무기"],["arm","방어구"],["sk","마법"],["job","직업"],["cave","지역"],["map","지도"],["bld","건물·상점"],["guild","토벌 보스"],["rule","원리"]];
 const L=(t,id,o)=>o?`<a class="j" href="#${t}/${encodeURIComponent(id)}">${esc(o.n)}</a>`:esc(id);
-const lM=i=>L("mon",i,MON[i]),lW=i=>L("wep",i,WEP[i]),lA=i=>L("arm",i,ARM[i]),lS=i=>L("sk",i,SK[i]),lC=i=>L("cave",i,CAVE[i]),lJ=i=>L("job",i,JOB[i]),lB=i=>L("bld",i,BLD[i]);
+const lM=i=>L("mon",i,MON[i]),lW=i=>L("wep",i,WEP[i]),lA=i=>L("arm",i,ARM[i]),lS=i=>L("sk",i,SK[i]),lC=i=>L("cave",i,CAVE[i])+soonT(CAVE[i]),lJ=i=>L("job",i,JOB[i])+soonT(JOB[i]),lB=i=>L("bld",i,BLD[i])+soonT(BLD[i]);
+/* 게임이 공개한 마지막 지도. 둘째 지도가 열리면 2 로 바꾼다(빌드 탭 점수도 MP=2 로 다시 계산) */
+const OPEN=1, SOON='<span class="tag soon">공개 전</span>', soonT=o=>o&&o.soon?" "+SOON:"", mapN=k=>D.maps[k].n+(k>OPEN?" (공개 전)":""), openN=a=>a.filter(o=>!o.soon).length;
+const soonP=(o,t)=>o.soon?`<p class="soonp">${SOON}${t} ${esc(D.maps[OPEN+1].n)}은 게임에서 아직 공개하지 않은 지도라, 앱이 업데이트되어 열릴 때까지 갈 수 없습니다. 여기 내용은 앱에 미리 들어 있는 자료여서 공개될 때 달라질 수 있습니다.</p>`:"";
 const el=k=>`<span class="el"><img src="${src("el_"+k)}" alt="">${D.el[k]}</span>`;
 const rk=r=>`<span class="rk rk${r}">${D.rk[r]}</span>`;
 const pct=p=>p>=100?"":` <span class="tag w">${p}%</span>`;
@@ -230,6 +234,12 @@ for(const c of D.cave){
   for(const m in ts) push(trainAt,m,[c.id,Math.min(...ts[m]),Math.max(...ts[m]),c.w.filter(g=>g.some(f=>f.m===m)).length/c.w.length]);
   c.gear=c.ev.find(e=>e.k===70&&(e.w||e.a)); c.item=c.ev.some(e=>e.k===70&&e.i);
 }
+/* 첫 지도에서는 만나거나 얻을 수 없는 것 */
+D.cave.forEach(c=>c.soon=c.mp>OPEN);
+{ const all=a=>a.length>0&&a.every(c=>CAVE[c].soon), shop=id=>openN(BLD[id].cv.map(c=>CAVE[c]));
+  D.mon.forEach(m=>m.soon=all([...(at[m.id]||[]),...(trainAt[m.id]||[])].map(a=>a[0]))); D.job.forEach(j=>j.soon=all(j.cv)); D.bld.forEach(b=>b.soon=all(b.cv));
+  for(const [L,n] of [[D.wep,shop("WeaponShop")],[D.arm,shop("ArmorShop")]]) L.forEach(o=>{const ch=(chestOf[o.id]||[]).map(x=>x[0]); o.soon=(o.sh.length>0||ch.length>0)&&!o.sh.some(s=>s<=n)&&ch.every(c=>CAVE[c].soon)});
+  D.sk.forEach(s=>s.soon=s.jb.length+s.mo.length>0&&s.jb.every(([j])=>JOB[j].soon)&&s.mo.every(m=>MON[m].soon)); }
 const shopNote=(o,k)=>o.sh.length?`${k} 상점 Lv ${o.sh[0]}부터`:"";
 
 /* ── 몬스터 ── */
@@ -243,7 +253,7 @@ function monDetail(m,lv){
   const no=[...[...m.pw].sort().map(k=>D.wk[k]),...[...m.pa].sort().map(k=>D.ak[k])];
   const appear=(at[m.id]||[]).map(a=>`<li>${lC(a[0])} <span class="muted">Lv ${a[1]}${a[2]>a[1]?"~"+a[2]:""}</span></li>`);
   const tr=(trainAt[m.id]||[]).sort((a,b)=>b[3]-a[3]||b[2]-a[2]).map(a=>`<li>${lC(a[0])} <span class="muted">Lv ${a[1]}${a[2]>a[1]?"~"+a[2]:""} · 전투마다 ${Math.round(a[3]*100)}%</span></li>`);
-  return `<p class="desc">${esc(m.d)}</p>
+  return `${soonP(m,"지금은 얻을 수 없는 몬스터입니다.")}<p class="desc">${esc(m.d)}</p>
   <section class="blk"><h3>능력치</h3>
    <div class="lvsl"><label for="s-${m.id}">레벨</label><input id="s-${m.id}" type="range" min="1" max="${m.mx}" value="${lv}" data-lv="${m.id}"><b>Lv ${lv} / ${m.mx}</b></div>
    <div class="stt">${Object.keys(STN).map(k=>`<div><em>${STN[k]}</em><b>${m.st[k][lv-1]}</b></div>`).join("")}</div>
@@ -261,7 +271,7 @@ function gearDetail(o,isW){
   const ws=[...(worn[o.id]||[])];
   const c=isW?cell("피해",`${o.mn} ~ ${o.mxd}`)+cell("MAG",o.mag?"+"+o.mag:"")+cell("HEAL",o.heal?"+"+o.heal:"")+cell("추가 속성 피해",o.e?`${el(o.e)} 위력 ${o.ep}`:"")
     :cell("HP",o.hp?"+"+o.hp:"")+cell("MP",o.mp?"+"+o.mp:"")+cell("DEF",o.df?"+"+o.df:"")+cell("방패 방어",o.sd?"+"+o.sd:"")+cell("RES",o.res?"+"+o.res:"")+cell("내성",o.sg?o.sg.map(el).join(""):"")+cell("자동 HP 회복",o.ah?"+"+o.ah:"")+cell("전투 시작 HP 회복",o.sh0?"+"+o.sh0:"")+cell("전투 시작 MP 회복",o.sm0?"+"+o.sm0:"");
-  return `<p class="desc">${esc(o.d)}</p><dl class="dgrid">${c}${cell("SPD",o.spd||"0")}${cell("차지하는 칸",o.sl+"칸")}${cell("가격",nf(o.pr)+" 골드")}${cell("판매가",nf(Math.floor(o.pr/5))+" 골드")}</dl>
+  return `${soonP(o,"지금은 얻을 수 없는 장비입니다.")}<p class="desc">${esc(o.d)}</p><dl class="dgrid">${c}${cell("SPD",o.spd||"0")}${cell("차지하는 칸",o.sl+"칸")}${cell("가격",nf(o.pr)+" 골드")}${cell("판매가",nf(Math.floor(o.pr/5))+" 골드")}</dl>
   ${blk("얻는 곳",(o.sh.length?`<p>${lB(isW?"WeaponShop":"ArmorShop")} Lv ${o.sh.join(", ")} 에서 팝니다.</p>`:"")+(ch.length?`<p>보물상자</p><ul>${ch.join("")}</ul>`:"")||'<p class="muted">상점과 보물상자 데이터에는 없습니다.</p>')}
   ${blk("강화",`<p><a class="j" href="#craft/${o.id}">붙는 능력과 확률 보기</a></p>`)}
   ${ws.length?blk("이 장비를 쓰는 적",`<p>${ws.map(lM).join(", ")}</p>`):""}`;
@@ -270,14 +280,14 @@ const TT={1:"정면의 적",2:"원거리",3:"적 전열",4:"적",5:"아군",6:"�
 const PW={10:"단검: 가볍고 느려지지 않음",11:"검: 고르게 무난함",12:"대검: 한 방이 크지만 2칸, SPD -5",13:"도끼: 피해 폭이 큼",14:"활: 후열에서도 공격",15:"창: 안정적인 피해",16:"지팡이: MAG·HEAL 상승"};
 function skDetail(s){
   const v=s.k===20?"피해":s.k===32?"회복":"";
-  return `<p class="desc">${esc(s.d)}</p><dl class="dgrid">${s.mp?cell("MP 소모",s.mp):""}${v?cell(v,`${s.mn} ~ ${s.mxd} <span class="fine">+ ${s.k===20?"MAG - 상대 RES":"HEAL"}</span>`):""}${s.e?cell("속성",el(s.e)):""}${s.ef?cell("효과",D.ef[s.ef]):""}${s.pe?cell("종류","항상 발동"):cell("대상",TT[s.tt]+" "+TR[s.tr])}${cell("차지하는 칸",s.sl+"칸")}</dl>
+  return `${soonP(s,"지금은 배울 수 없는 마법입니다.")}<p class="desc">${esc(s.d)}</p><dl class="dgrid">${s.mp?cell("MP 소모",s.mp):""}${v?cell(v,`${s.mn} ~ ${s.mxd} <span class="fine">+ ${s.k===20?"MAG - 상대 RES":"HEAL"}</span>`):""}${s.e?cell("속성",el(s.e)):""}${s.ef?cell("효과",D.ef[s.ef]):""}${s.pe?cell("종류","항상 발동"):cell("대상",TT[s.tt]+" "+TR[s.tr])}${cell("차지하는 칸",s.sl+"칸")}</dl>
   ${blk("배우는 방법",(s.jb.length?`<p>직업: ${s.jb.map(([j,l])=>`${lJ(j)} Lv ${l}`).join(", ")}</p>`:"")+(s.mo.length?`<p>고유 마법으로 가진 몬스터: ${s.mo.map(lM).join(", ")}</p>`:"")||'<p class="muted">직업이나 고유 마법 데이터에 없습니다.</p>')}`;
 }
 /* ── 직업 ── */
 const JE={"1_Swordsman":l=>`검 피해 +${l*.5}%`,"1_Thief":l=>`단검 피해 +${l*.5}%`,"1_Hunter":l=>`활 피해 +${l*.5}%`,"1_Healer":l=>`HEAL +${l*.5}%`,"2_Cleric":l=>`HEAL +${(l*.2).toFixed(1)}%`,"1_Magician":l=>`MP +${Math.floor(l/2)+1}`,"1_Warrior":l=>`도끼 공격이 적 DEF 의 ${l*.5}% 무시`,"1_Greatswordsman":l=>`대검 휘말림 피해 ${l}%`,"1_Spearman":l=>`창 피해 최대 +${l}% (적의 남은 HP 비율만큼)`,"2_Guardian":l=>`DEF +${l*.5}%`,"2_SpellSniper":l=>`단일 공격 마법 피해 +${(l*.2).toFixed(1)}%`,"2_Sorcerer":l=>`공격 마법 피해 +${l*.5}%`,"2_Tracker":l=>`같은 적 연속 공격 1회당 +${(l*.1).toFixed(1)}% (최대 10회)`,"2_Inspirer":l=>`동료가 쓰러지면 물리 피해 +${l}`};
 function jobDetail(j){
   let sum=0; const t=j.ex.map((x,i)=>[i+2,nf(x),nf(sum+=x)]);
-  return `<p class="desc">${esc(j.d)}</p><dl class="dgrid">${cell("Lv 1",JE[j.id](1))}${cell("Lv 10",JE[j.id](10))}${cell("Lv 20",JE[j.id](20))}${cell("성장 속도",j.sl>1?`경험치 ${Math.round((1+.2*(j.sl-1))*100)}% 필요`:"보통")}</dl>
+  return `${soonP(j,"지금은 얻을 수 없는 직업입니다.")}<p class="desc">${esc(j.d)}</p><dl class="dgrid">${cell("Lv 1",JE[j.id](1))}${cell("Lv 10",JE[j.id](10))}${cell("Lv 20",JE[j.id](20))}${cell("성장 속도",j.sl>1?`경험치 ${Math.round((1+.2*(j.sl-1))*100)}% 필요`:"보통")}</dl>
   ${blk("얻는 지역",`<p>${j.cv.map(c=>`${lC(c)} <span class="muted">Lv ${CAVE[c].lv}</span>`).join(", ")||"지역 보상에 없습니다."}</p>`)}
   ${j.ls.length?blk("배우는 마법",`<ul>${j.ls.map(([l,s])=>`<li>Lv ${l} ${lS(s)}</li>`).join("")}</ul>`):""}
   ${blk("필요 경험치",fold(`Lv 20 까지 모두 ${nf(sum)}`,tbl(["레벨","필요","누적"],t)))}`;
@@ -296,8 +306,8 @@ function caveDetail(c){
     if(e.k===20) return `<div class="step"><span class="tag w">문</span>${e.key?`${esc(ITEM[e.key].n)} 필요`:"잠기지 않은 문"}${pct(e.p)}</div>`;
     return ""; }).join("");
   const msg=c.ev.filter(e=>e.s).map(e=>`<li>${esc(e.s)}</li>`).join("");
-  const r=[c.job&&`직업 ${lJ(c.job)}`,c.bd&&`건물 ${lB(c.bd)}`,c.mat&&`재료 ${esc(ITEM[c.mat].n)}`,c.next&&`다음 지도 「${esc(D.maps[c.next].n)}」`].filter(Boolean).join(", ");
-  return `<p class="desc">${esc(c.d)}</p>
+  const r=[c.job&&`직업 ${lJ(c.job)}`,c.bd&&`건물 ${lB(c.bd)}`,c.mat&&`재료 ${esc(ITEM[c.mat].n)}`,c.next&&`다음 지도 「${esc(D.maps[c.next].n)}」${c.next>OPEN?" "+SOON:""}`].filter(Boolean).join(", ");
+  return `${soonP(c,"지금은 갈 수 없는 지역입니다.")}<p class="desc">${esc(c.d)}</p>
   <dl class="dgrid">${cell("위치",`${esc(D.maps[c.mp].n)} · <a class="j" href="#map/${c.id}">지도에서 보기</a>`)}${cell("첫 도전 보상",`경험치 약 ${nf(c.fx)} <span class="fine">(네 마리면 한 마리 ${xpEach(c.fx)})</span><br>골드 약 ${nf(c.fg)}`)}${c.w.length?cell("수련 1시간",`경험치 약 ${nf(c.tx)} <span class="fine">(네 마리면 한 마리 ${xpEach(c.tx)})</span><br>골드 약 ${nf(c.tg)}`):""}${cell("클리어하면",r,1)}</dl>
   ${blk("탐험 순서",steps||'<p class="muted">전투와 상자가 없는 지역입니다.</p>')}
   ${typeof caveMine==="function"?caveMine(c):""}
@@ -317,11 +327,11 @@ function bldExtra(b){
 }
 function bldDetail(b){
   const isW=b.id==="WeaponShop";
-  return `<p class="desc">${esc(b.d)}</p>
+  return `${soonP(b,"지금은 지을 수 없는 건물입니다.")}<p class="desc">${esc(b.d)}</p>
   ${blk("얻는 지역",`<p>${b.cv.map(c=>`${lC(c)} <span class="muted">Lv ${CAVE[c].lv}</span>`).join(", ")||'<span class="muted">지역 보상에 없습니다.</span>'}</p>`)}
   ${blk("레벨별 효과",bldExtra(b))}
   ${b.sw.length?blk("파는 물건",b.sw.map((s,i)=>fold(`Lv ${i+1} — ${s.length}종`,`<p>${s.map(isW?lW:lA).join(", ")}</p>`)).join("")):""}
-  ${blk("올릴 수 있는 레벨",`<p>위의 지역을 깬 수만큼 올릴 수 있습니다. 하나를 깨면 지을 수 있고, 둘을 깨면 Lv 2 까지입니다. 이 버전에는 ${b.cv.length}곳이 있어 최고 Lv ${b.cv.length} 입니다.</p><ul><li>레벨을 올리려면 마을에 지어 두어야 하고, 올리는 동안에는 쓰거나 철거할 수 없습니다.</li><li>철거해도 레벨은 그대로 남습니다. 다시 지을 때는 그 레벨의 건설비가 듭니다.</li></ul>`)}
+  ${blk("올릴 수 있는 레벨",`<p>위의 지역을 깬 수만큼 올릴 수 있습니다. 하나를 깨면 지을 수 있고, 둘을 깨면 Lv 2 까지입니다. 이 버전에는 ${b.cv.length}곳이 있어 최고 Lv ${b.cv.length} 입니다.${!b.soon&&openN(b.cv.map(c=>CAVE[c]))<b.cv.length?` 다만 ${b.cv.length-openN(b.cv.map(c=>CAVE[c]))}곳은 아직 공개 전인 지도에 있어 <b>지금은 Lv ${openN(b.cv.map(c=>CAVE[c]))} 까지</b>입니다.`:""}</p><ul><li>레벨을 올리려면 마을에 지어 두어야 하고, 올리는 동안에는 쓰거나 철거할 수 없습니다.</li><li>철거해도 레벨은 그대로 남습니다. 다시 지을 때는 그 레벨의 건설비가 듭니다.</li></ul>`)}
   ${blk("비용과 시간",fold(b.cv.length>1?`건설 ${nf(b.lv[0][1])} 골드부터, Lv 2 로 올리기 ${nf(b.lv[0][2])} 골드`:`건설 ${nf(b.lv[0][1])} 골드`,tbl(["지금 레벨","건설비","다음 레벨 비용","걸리는 시간"],b.lv.filter(r=>r[0]<=b.cv.length).map(r=>r[0]<b.cv.length?[r[0],nf(r[1]),nf(r[2]),dur(r[3])]:[r[0],nf(r[1]),"최고 레벨","-"]))+'<p class="fine">계산식으로 낸 값이며, 방어구 상점 Lv 1 의 레벨업 비용 1,100 은 게임 화면과 같습니다.</p>'))}`;
 }
 
@@ -347,7 +357,7 @@ function listView(t,cfg){
   cur={t,cfg,s,draw}; draw();
 }
 let cur=null;
-const row=(o,name,sub,nums,img)=>`<button type="button" class="row${img===null?" noimg":""}" aria-expanded="${cur?.s?.open===o.id||false}">${img===null?"":pic(img)}<span class="nm"><b>${name}</b><span class="sub">${sub}</span></span><span class="nums">${nums.filter(Boolean).map(([k,v,on])=>`<i${on?' class="on"':""}><em>${k}</em>${v}</i>`).join("")}</span></button>`;
+const row=(o,name,sub,nums,img)=>`<button type="button" class="row${img===null?" noimg":""}" aria-expanded="${cur?.s?.open===o.id||false}">${img===null?"":pic(img)}<span class="nm"><b>${name}</b><span class="sub">${o.soon?SOON:""}${sub}</span></span><span class="nums">${nums.filter(Boolean).map(([k,v,on])=>`<i${on?' class="on"':""}><em>${k}</em>${v}</i>`).join("")}</span></button>`;
 const ELO=Object.entries(D.el).filter(([k])=>k<30);
 const uniq=(a,f)=>[...new Set(a.map(f))].sort((x,y)=>x-y);
 const V={
@@ -365,15 +375,15 @@ const V={
  job(){ listView("job",{data:[...D.job].sort((a,b)=>lvOf(a)-lvOf(b)),ph:"직업 이름·설명 검색",text:j=>j.n+" "+j.d,pass:()=>true,
   row:j=>row(j,esc(j.n),j.cv.map(c=>esc(CAVE[c].n)).join(", "),[["얻는 곳 Lv",lvOf(j)],["Lv 20",`<span style="font-family:var(--sans)">${JE[j.id](20)}</span>`]],j.i),detail:jobDetail,note:'<p class="fine">메인 직업과 서브 직업의 효과가 함께 적용됩니다. 최대 레벨은 20 입니다.</p>'}); },
  cave(){ listView("cave",{data:D.cave,ph:"지역·몬스터 이름 검색",text:c=>c.n+" "+c.d+" "+[...new Set([...c.ev.flatMap(e=>e.f||[]),...c.w.flat()].map(f=>MON[f.m].n))].join(" "),
-  filters:[{k:"mp",n:"지도",o:Object.entries(D.maps).map(([k,m])=>[k,m.n])},{k:"rw",n:"보상",o:[["job","직업"],["bd","건물"],["mat","재료"],["gear","장비 상자"],["item","열쇠·아이템"]]}],
+  filters:[{k:"mp",n:"지도",o:Object.keys(D.maps).map(k=>[k,mapN(k)])},{k:"rw",n:"보상",o:[["job","직업"],["bd","건물"],["mat","재료"],["gear","장비 상자"],["item","열쇠·아이템"]]}],
   selects:[{k:"lv",n:"모든 레벨",o:uniq(D.cave,c=>c.lv).map(l=>[l,"Lv "+l])}],sorts:[["lv","레벨 순"],["tx","수련 경험치 순"],["tg","수련 골드 순"],["fx","첫 도전 경험치 순"],["fg","첫 도전 골드 순"]],
   pass:(c,s)=>(!s.mp||c.mp==s.mp)&&(!s.rw||c[s.rw])&&(s.lv===undefined||s.lv===""||c.lv==s.lv),
   sort:(a,s)=>[...a].sort((x,y)=>s.sort==="lv"?x.mp-y.mp||x.lv-y.lv||x.no-y.no:(y[s.sort]||0)-(x[s.sort]||0)),
-  group:(a,s)=>s.sort!=="lv"?[["",a]]:Object.values(a.reduce((o,c)=>{const k=c.mp+"_"+c.lv;(o[k]=o[k]||[`${esc(D.maps[c.mp].n)} · Lv ${c.lv}`,[]])[1].push(c);return o},{})),
+  group:(a,s)=>s.sort!=="lv"?[["",a]]:Object.values(a.reduce((o,c)=>{const k=c.mp+"_"+c.lv;(o[k]=o[k]||[`${esc(mapN(c.mp))} · Lv ${c.lv}`,[]])[1].push(c);return o},{})),
   row:(c,s)=>row(c,esc(c.n),(s.sort!=="lv"?`<span class="tag">Lv ${c.lv}</span>`:"")+rewards(c)+(c.w.length?[...new Set(c.w.flat().map(f=>MON[f.m].n))].slice(0,4).map(esc).join(", "):""),[c.w.length?["수련 EXP/시간",`${nf(c.tx)} (${xpEach(c.tx)})`,s.sort==="tx"]:null,c.w.length?["골드/시간",nf(c.tg),s.sort==="tg"]:null,["첫 EXP",`${nf(c.fx)} (${xpEach(c.fx)})`,s.sort==="fx"],["첫 골드",nf(c.fg),s.sort==="fg"]],null),
   detail:caveDetail,note:'<p class="fine">수련은 10분마다 50% 확률로 전투가 일어나고, 나오는 적 조합은 고르게 뽑힙니다. 표의 숫자는 모두 이겼을 때의 평균입니다. EXP 는 파티 합계이고, 괄호는 네 마리가 나눠 받을 때 한 마리 몫입니다.</p>'}); },
  bld(){ listView("bld",{data:[...D.bld].sort((a,b)=>Math.min(...a.cv.map(c=>CAVE[c].lv),99)-Math.min(...b.cv.map(c=>CAVE[c].lv),99)),ph:"건물 이름·설명 검색",text:b=>b.n+" "+b.d,pass:()=>true,
-  row:b=>row(b,esc(b.n),esc(b.d.split("\n")[0]),[["최고 Lv",b.cv.length],["건설비",nf(b.lv[0][1])]],b.i),detail:bldDetail}); },
+  row:b=>row(b,esc(b.n),esc(b.d.split("\n")[0]),[["최고 Lv",b.soon?b.cv.length:openN(b.cv.map(c=>CAVE[c]))],["건설비",nf(b.lv[0][1])]],b.i),detail:bldDetail}); },
  guild(){ $("#out").innerHTML=`<p class="lede" style="margin-top:16px">길드원이 하루에 한 번씩 도전해 보스의 HP 를 함께 깎습니다. 한 번에 최대 5턴이고, 24시간 안에 쓰러뜨리면 성공입니다.</p>`+D.guild.map(g=>`<h2>${esc(g.n)}<small>Lv ${g.lv}, 적 ${g.e.length}마리, HP 합계 ${nf(sum(g.e,"hp"))}</small></h2><div class="list" style="padding:6px 14px">${g.e.map(f=>`<div class="foe" style="align-items:center">${pic(MON[f.m].i)}<span>${f.rb?'<span class="tag r">보스</span>':""}${lM(f.m)} <span class="muted">Lv ${f.l} · ${f.v?"전열":"후열"} · HP ${nf(f.hp)}${f.mp?" · MP "+nf(f.mp):""}</span><br><span class="gear">${[...f.w.map(lW),...f.a.map(lA),...f.k.map(lS)].join(", ")}</span>${MON[f.m].wk.length?`<br><span class="gear">약점 ${MON[f.m].wk.map(el).join("")}</span>`:""}</span></div>`).join("")}</div>`).join(""); },
  map(id){ mapView(id); }, home(){ home(); }, rule(){ rule(); }
 };
@@ -390,10 +400,10 @@ function pinK(c){return c.next||c.boss?"next":c.job?"job":c.bd?"bd":c.mat?"mat":
 function mapView(id){
   const s=state("map"); if(id&&CAVE[id]){s.mp=CAVE[id].mp;s.sel=id} s.mp=s.mp||1; s.z=s.z||(innerWidth<700?.6:.8); s.f=s.f||"";
   const m=D.maps[s.mp], cs=D.cave.filter(c=>c.mp==s.mp);
-  $("#out").innerHTML=`<div class="bar"><div class="chips" role="group" aria-label="지도 고르기">${Object.entries(D.maps).map(([k,x])=>`<button type="button" class="chip" data-mp="${k}" aria-pressed="${k==s.mp}">${esc(x.n)}</button>`).join("")}</div>
+  $("#out").innerHTML=`<div class="bar"><div class="chips" role="group" aria-label="지도 고르기">${Object.entries(D.maps).map(([k,x])=>`<button type="button" class="chip" data-mp="${k}" aria-pressed="${k==s.mp}">${esc(mapN(k))}</button>`).join("")}</div>
    <select id="mf" aria-label="표시할 지역">${[["","모든 지역"],["job","직업을 얻는 곳"],["bd","건물을 얻는 곳"],["mat","재료가 나오는 곳"],["gear","장비·열쇠 상자"]].map(([v,n])=>`<option value="${v}"${s.f===v?" selected":""}>${n}</option>`).join("")}</select>
    <button type="button" class="chip" data-z="-1" aria-label="축소">−</button><button type="button" class="chip" data-z="1" aria-label="확대">+</button><span class="count">지역 ${cs.length}곳</span></div>
-   <div class="legend"><span><i style="background:#7A4FA3"></i>직업</span><span><i style="background:#2F6E9E"></i>건물</span><span><i style="background:#2F7D55"></i>재료</span><span><i style="background:#97720b"></i>장비·열쇠 상자</span><span><i style="background:#B4465F"></i>다음 지도</span><span><i style="background:#3a444f"></i>그 밖 (숫자는 레벨)</span></div>
+   ${soonP({soon:s.mp>OPEN},"지금은 갈 수 없는 지도입니다.")}<div class="legend"><span><i style="background:#7A4FA3"></i>직업</span><span><i style="background:#2F6E9E"></i>건물</span><span><i style="background:#2F7D55"></i>재료</span><span><i style="background:#97720b"></i>장비·열쇠 상자</span><span><i style="background:#B4465F"></i>다음 지도</span><span><i style="background:#3a444f"></i>그 밖 (숫자는 레벨)</span></div>
    <div class="mapbox" id="mb" tabindex="0" aria-label="${esc(m.n)} 지도"><div class="mapin" id="mi" style="width:${m.w*s.z}px;height:${m.h*s.z}px"><img src="${src("map"+s.mp)}" alt="">${cs.map(c=>`<button type="button" class="pin ${pinK(c)}${s.f&&!(s.f==="gear"?c.gear||c.item:c[s.f])?" off":""}${s.sel===c.id?" sel":""}" data-pin="${c.id}" data-n="${esc(c.n)}" style="left:${c.px}%;top:${c.py}%" aria-label="${esc(c.n)} 레벨 ${c.lv}">${c.lv}</button>`).join("")}</div></div><div id="mc"></div>`;
   const mb=$("#mb"); cur={t:"map",s};
   const focus=c=>{mb.scrollLeft=c.px/100*m.w*s.z-mb.clientWidth/2;mb.scrollTop=c.py/100*m.h*s.z-mb.clientHeight/2};
@@ -417,11 +427,11 @@ function home(){
    <h2>자료</h2><div class="cards" style="margin-top:0">
    ${c("mon","몬스터",D.mon.length,"레벨별 능력치, 속성, 만나는 곳",pick(D.mon,5))}${c("wep","무기",D.wep.length,"피해, 가격, 파는 상점",pick(D.wep,5))}${c("arm","방어구",D.arm.length,"능력치, 내성, 파는 상점",pick(D.arm,5))}
    ${c("sk","마법",D.sk.length,"MP, 위력, 배우는 직업",pick(D.sk,5))}${c("job","직업",D.job.length,"효과, 얻는 지역, 필요 경험치",pick(D.job,5))}${c("bld","건물·상점",D.bld.length,"효과, 비용, 파는 물건",pick(D.bld,5))}
-   ${c("cave","지역",D.cave.length,"나오는 적과 장비, 상자, 수련 효율")}${c("map","지도",2,"귀환의 땅과 황금빛 모래벌판")}${c("guild","토벌 보스",D.guild.length,"길드 보스의 HP 와 장비")}${c("rule","원리","","피해 계산, 성장, 보상")}${c("build","빌드","","단계별 추천 구성과 자리마다 좋은 몬스터")}${c("craft","강화","","장비에 붙는 능력과 확률")}</div>
+   ${c("cave","지역",D.cave.length,"나오는 적과 장비, 상자, 수련 효율")}${c("map","지도",2,Object.keys(D.maps).map(mapN).map(esc).join(", "))}${c("guild","토벌 보스",D.guild.length,"길드 보스의 HP 와 장비")}${c("rule","원리","","피해 계산, 성장, 보상")}${c("build","빌드","","단계별 추천 구성과 자리마다 좋은 몬스터")}${c("craft","강화","","장비에 붙는 능력과 확률")}</div>
    <h2>빨리 찾기</h2><div class="cards">
-   <a class="card" href="#cave" data-go="cave:sort=tx"><b>수련 경험치가 많은 곳</b><span>지역을 시간당 경험치 순으로 봅니다.</span></a>
-   <a class="card" href="#cave" data-go="cave:sort=tg"><b>수련 골드가 많은 곳</b><span>지역을 시간당 골드 순으로 봅니다.</span></a>
-   <a class="card" href="#cave" data-go="cave:rw=gear"><b>장비 상자가 있는 곳</b><span>보물상자에서 무기나 방어구가 나옵니다.</span></a>
+   <a class="card" href="#cave" data-go="cave:sort=tx&mp=1"><b>수련 경험치가 많은 곳</b><span>지역을 시간당 경험치 순으로 봅니다.</span></a>
+   <a class="card" href="#cave" data-go="cave:sort=tg&mp=1"><b>수련 골드가 많은 곳</b><span>지역을 시간당 골드 순으로 봅니다.</span></a>
+   <a class="card" href="#cave" data-go="cave:rw=gear&mp=1"><b>장비 상자가 있는 곳</b><span>보물상자에서 무기나 방어구가 나옵니다.</span></a>
    <a class="card" href="#wep" data-go="wep:sp=sp"><b>속성 무기</b><span>추가 속성 피해가 붙은 무기만 봅니다.</span></a></div>`;
 }
 /* ── 원리 ── */
@@ -487,7 +497,7 @@ function go(){
 }
 addEventListener("hashchange",go);
 document.addEventListener("click",e=>{
-  const g=e.target.closest("[data-go]"); if(g){const [t,kv]=g.dataset.go.split(":"),[k,v]=kv.split("=");S[t]={q:"",open:null,[k]:v}}
+  const g=e.target.closest("[data-go]"); if(g){const [t,kv]=g.dataset.go.split(":");S[t]={q:"",open:null,...Object.fromEntries(new URLSearchParams(kv))}}
   if(!cur?.cfg) return;
   const c=e.target.closest(".chip[data-f]"); if(c){cur.s[c.dataset.f]=c.dataset.v;$$(`.chip[data-f="${c.dataset.f}"]`).forEach(b=>b.setAttribute("aria-pressed",b===c));cur.draw();return}
   const r=e.target.closest(".row"); if(r){const it=r.parentNode,id=it.dataset.id,same=cur.s.open===id;cur.s.open=same?null:id;cur.s.dl=null;
@@ -505,9 +515,9 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",e=>{if(cur?.cfg&&e.target.matches("select[data-f]")){cur.s[e.target.dataset.f]=e.target.value;cur.draw()}});
 $("#foot").textContent=`LostWorld2 ${D.ver} 기준입니다. 게임이 업데이트되면 수치가 달라질 수 있습니다. 게임의 이름과 그림은 TownSoft 의 것이며, 이 도감은 개인이 만든 비공식 자료입니다.`;
 </script>
-<script src="builddata.js?v=748eaefd"></script>
-<script src="build.js?v=5a0fa7ff"></script>
+<script src="builddata.js?v=48d789dd"></script>
+<script src="build.js?v=f54157ec"></script>
 <script src="craft.js?v=20167385"></script>
-<script src="play.js?v=bb0b8652"></script>
+<script src="play.js?v=309aab7c"></script>
 </body>
 </html>
