@@ -65,7 +65,7 @@ function trip(us,fights,o){
   return {ok:1,at:fights.length,res:1,turns,hp,A:null};
 }
 const battles=c=>c.ev.filter(e=>e.k===30), fightOf=e=>({b:e.b?1:0,p:e.p,e:e.f.map(f=>({...foeU(f),...(e.bh?{bhp:Math.round(e.bh/e.f.length)}:{})})),n:names(e.f),x:sum(e.f,"x")*(e.b?10:1),g:sum(e.f,"g")});
-const lockOf=c=>c.ev.filter(e=>e.k===20&&e.key).map(e=>ITEM[e.key].n), lockTxt=c=>{const a=lockOf(c);return a.length?`<span class="tag w">${esc([...new Set(a)].join(", "))} 필요</span>`:""};
+const lockOf=c=>c.ev.filter(e=>e.k===20&&e.key).map(e=>ITEM[e.key].n), lockTxt=c=>[...new Set(c.ev.filter(e=>e.k===20&&e.key).map(e=>e.key))].map(k=>SAVE.d?.item?.[k]?`<span class="tag g">${esc(ITEM[k].n)} 있음</span>`:`<span class="tag w">${esc(ITEM[k].n)} 필요</span>`).join("");
 const RATE=[.028,.055,.08,.13,.22], cardP=f=>1-f.reduce((a,x)=>a*(1-RATE[MON[x.m].r]),1), hoursOf=c=>c.ev.length/6, trainCards=c=>c.w.reduce((a,g)=>a+cardP(g),0)/c.w.length*3;
 /* 깬 곳의 재탐험: 강적은 나오지 않지만 걸리는 시간은 그대로다. x 경험치, k 카드(1시간, 모두 이겼을 때) */
 const reCave=c=>({...c,ev:c.ev.filter(e=>!(e.k===30&&e.b))}), retry=c=>{const b=battles(reCave(c)),h=hoursOf(c);return {n:b.length,x:b.reduce((a,e)=>a+sum(e.f,"x")*e.p/100,0)/h,k:b.reduce((a,e)=>a+cardP(e.f)*e.p/100,0)/h}};
@@ -129,7 +129,7 @@ const tone=x=>x>=.95?"g":x>=.6?"y":"r", again='<button type="button" class="chip
 const memT=(us,r)=>tbl(["몬스터","살아남음","남은 HP","준 피해","받은 피해","회복"],us.map((u,i)=>[esc(MON[u.m].n),PC(r.live[i]),`${P1(r.left[i])} / ${G.stats(u).hp}`,P1(r.T[i].out),P1(r.T[i].in),r.T[i].heal?P1(r.T[i].heal):"-"]));
 function resFirst(us,c){
   const N=1000,r=simFirst(us,c,N), q=retry(c), ro=q.n?simFirst(us,reCave(c),400).ok:1, step=r.fs.map((f,i)=>`<li>${f.b?'<span class="tag r">강적</span>':""}${f.n}${f.p<100?pct(f.p):""} <span class="muted">${r.lost[i]?`여기서 짐 ${PC(r.lost[i])}`:"여기서 지지 않음"}</span></li>`).join("");
-  return blk("결과",`<p class="big ${tone(r.ok)}">성공 ${PC(r.ok)}</p><p>전투 ${r.fs.length}번을 이어서 ${nf(N)}번 돌렸습니다. 한 번에 평균 ${P1(r.turns)}턴이 걸립니다.${r.draw>.005?` 턴 제한으로 끝난 경우가 ${PC(r.draw)} 있습니다.`:""} ${again}</p>${lockOf(c).length?`<p>${lockTxt(c)} 잠긴 문이 있어서 열쇠가 없으면 전투를 이겨도 실패합니다. 성공률은 열쇠가 있을 때의 값입니다.</p>`:""}${memT(us,r)}<p>성공하면 경험치 ${nf(c.fx)}, 골드 약 ${nf(c.fg)}</p><p class="fine">못 깬 곳의 도전은 하루에 한 번입니다. 깬 뒤에 재탐험하면 강적이 나오지 않고 ${dur(c.ev.length*10)}이 걸립니다. ${q.n?`그때 성공은 ${PC(ro)}, 시간당 경험치 ${P1(q.x*ro)}, 몬스터 카드 약 ${(q.k*ro).toFixed(1)}장입니다.`:"강적 말고는 전투가 없어서 경험치와 카드를 얻지 못합니다."}${c.w.length?` 수련은 무사할 때 시간당 경험치 ${P1(c.tx)}, 카드 약 ${trainCards(c).toFixed(1)}장입니다.`:""}</p>`)+blk("전투 순서",`<ol>${step}</ol>`)+blk("한 판 보기",sample(us,r.fs));
+  return blk("결과",`<p class="big ${tone(r.ok)}">성공 ${PC(r.ok)}</p><p>전투 ${r.fs.length}번을 이어서 ${nf(N)}번 돌렸습니다. 한 번에 평균 ${P1(r.turns)}턴이 걸립니다.${r.draw>.005?` 턴 제한으로 끝난 경우가 ${PC(r.draw)} 있습니다.`:""} ${again}</p>${lockOf(c).length?`<p>${lockTxt(c)} ${/필요/.test(lockTxt(c))?"잠긴 문이 있어서 열쇠가 없으면 전투를 이겨도 실패합니다. 성공률은 열쇠가 있을 때의 값입니다.":"잠긴 문을 열 수 있습니다."}</p>`:""}${memT(us,r)}<p>성공하면 경험치 ${nf(c.fx)}, 골드 약 ${nf(c.fg)}</p><p class="fine">못 깬 곳의 도전은 하루에 한 번입니다. 깬 뒤에 재탐험하면 강적이 나오지 않고 ${dur(c.ev.length*10)}이 걸립니다. ${q.n?`그때 성공은 ${PC(ro)}, 시간당 경험치 ${P1(q.x*ro)}, 몬스터 카드 약 ${(q.k*ro).toFixed(1)}장입니다.`:"강적 말고는 전투가 없어서 경험치와 카드를 얻지 못합니다."}${c.w.length?` 수련은 무사할 때 시간당 경험치 ${P1(c.tx)}, 카드 약 ${trainCards(c).toFixed(1)}장입니다.`:""}</p>`)+blk("전투 순서",`<ol>${step}</ol>`)+blk("한 판 보기",sample(us,r.fs));
 }
 function resTrain(us,c){
   const r=simTrain(us,c,400), bi=r.H.reduce((b,h,i)=>r.ex[i]/h>r.ex[b]/r.H[b]?i:b,0);

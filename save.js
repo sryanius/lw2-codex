@@ -59,6 +59,7 @@ function pick(b, id, S) {
   const p = parse(b), o = p.top, g = k => p.get(o, k), t = o && String(o.__).split(".").pop();
   if (t === "Monster") S.mon[id] = { id, m: sid(g("assetName")), l: g("level"), own: g("ownedCardCount"), got: g("lifetimeCardCount"), v: g("isVanguard") ? 1 : 0, mj: sid(g("mainJobMasterName")), sj: sid(g("subJobMasterName")), jobs: p.list(g("jobs")).map(j => [sid(p.get(j, "assetName")), p.get(j, "level"), p.get(j, "exp") || 0]), eq: p.list(g("equippedCardReferences")).map(e => [p.val(p.get(e, "kind")), p.get(e, "referenceId")]) };
   else if (t === "Weapon" || t === "Armor") S.card[id] = { t: t === "Weapon" ? "w" : "a", id: sid(g("assetName")), en: p.list(g("enhancements")).map(e => [p.val(p.get(e, "kind")), p.get(e, "level") || 1]) };
+  else if (t === "Item") { const k = sid(g("assetName")); S.item[k] = (S.item[k] || 0) + (g("quantity") || 1); }
   else if (t === "Party") S.party[id] = { k: p.val(g("kind")), ids: p.list(g("monsterIds")), cave: sid(g("caveMasterName")) };
   else if (t === "Building") S.bld[id] = { id: sid(g("assetName")), l: g("level"), up: g("levelUpFinishAtUtc") != null ? 1 : 0 };
   else if (t === "Job") S.job[id] = sid(g("assetName"));
@@ -82,11 +83,11 @@ async function unzip(f) {
 }
 const want = n => /\.data$/i.test(n) && !/\/(AdventureHistory|TownNotification|GameData)\//.test("/" + n) && !/(^|\/)il2cpp\//.test(n);
 async function read(files, say) {
-  let q = []; const S = { mon: {}, card: {}, party: {}, bld: {}, job: {}, map: {} }, bad = []; const open = async (nm, b) => { if (/\.(tgz|gz)$/i.test(nm)) b = await inflate(new Blob([b]), "gzip"); if (/\.(tar|tgz|gz)$/i.test(nm)) q.push(...untar(b).filter(x => want(x[0]))); else if (want(nm)) q.push([nm, b]); };
+  let q = []; const S = { mon: {}, card: {}, party: {}, bld: {}, job: {}, map: {}, item: {} }, bad = []; const open = async (nm, b) => { if (/\.(tgz|gz)$/i.test(nm)) b = await inflate(new Blob([b]), "gzip"); if (/\.(tar|tgz|gz)$/i.test(nm)) q.push(...untar(b).filter(x => want(x[0]))); else if (want(nm)) q.push([nm, b]); };
   for (const f of files) { const nm = f.webkitRelativePath || f.name; try { if (/\.zip$/i.test(nm)) { say("압축을 푸는 중입니다"); for (const [n, b] of await unzip(f)) await open(n, b); } else if (want(nm) || /\.(tar|tgz|gz)$/i.test(nm)) await open(nm, new Uint8Array(await f.arrayBuffer())); } catch (e) { bad.push([nm, e.message]); } }
   let n = 0; for (const [nm, b] of q) { try { if (pick(await decrypt(b), nm.split("/").pop().replace(/\.data$/i, ""), S)) n++; } catch (e) { bad.push([nm, e.message]); } if (n % 20 === 0) say(`${n} / ${q.length}`); }
   if (!Object.keys(S.mon).length) throw new Error(bad.length ? `몬스터 정보를 읽지 못했습니다 (${bad[0][1]})` : "고른 파일에 LostWorld2 의 세이브(.data)가 없습니다");
-  const out = { at: Date.now(), n, bad: bad.length, mon: Object.values(S.mon), card: S.card, party: Object.values(S.party).sort((a, b) => a.k - b.k), bld: Object.values(S.bld), job: Object.values(S.job), map: Object.values(S.map) };
+  const out = { at: Date.now(), n, bad: bad.length, mon: Object.values(S.mon), card: S.card, party: Object.values(S.party).sort((a, b) => a.k - b.k), bld: Object.values(S.bld), job: Object.values(S.job), map: Object.values(S.map), item: S.item };
   api.store(out); return out;
 }
 const api = { read, store(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }, decrypt, pick, unzip, untar, want, load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }, clear() { try { localStorage.removeItem(KEY); } catch (e) { } } };
