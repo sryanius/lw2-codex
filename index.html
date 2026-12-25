@@ -127,6 +127,7 @@ tr.on td{background:var(--slot);color:var(--ink)}
 .pin.job{background:#7A4FA3}.pin.bd{background:#2F6E9E}.pin.mat{background:#2F7D55}.pin.gear{background:#97720b}.pin.next{background:#B4465F}
 .pin.off{opacity:.18;pointer-events:none}
 .pin.sel{outline:3px solid #ffd84d;z-index:5}
+.pin.sel::after{content:attr(data-n);position:absolute;left:50%;top:calc(100% + 7px);transform:translateX(-50%);white-space:nowrap;font:600 13px/1.5 system-ui,sans-serif;color:#1d2430;background:#ffd84d;border-radius:6px;padding:1px 8px;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:8px 0}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .empty{padding:44px 20px;text-align:center;color:var(--faint)}
@@ -393,7 +394,7 @@ function mapView(id){
    <select id="mf" aria-label="표시할 지역">${[["","모든 지역"],["job","직업을 얻는 곳"],["bd","건물을 얻는 곳"],["mat","재료가 나오는 곳"],["gear","장비·열쇠 상자"]].map(([v,n])=>`<option value="${v}"${s.f===v?" selected":""}>${n}</option>`).join("")}</select>
    <button type="button" class="chip" data-z="-1" aria-label="축소">−</button><button type="button" class="chip" data-z="1" aria-label="확대">+</button><span class="count">지역 ${cs.length}곳</span></div>
    <div class="legend"><span><i style="background:#7A4FA3"></i>직업</span><span><i style="background:#2F6E9E"></i>건물</span><span><i style="background:#2F7D55"></i>재료</span><span><i style="background:#97720b"></i>장비·열쇠 상자</span><span><i style="background:#B4465F"></i>다음 지도</span><span><i style="background:#3a444f"></i>그 밖 (숫자는 레벨)</span></div>
-   <div class="mapbox" id="mb" tabindex="0" aria-label="${esc(m.n)} 지도"><div class="mapin" id="mi" style="width:${m.w*s.z}px;height:${m.h*s.z}px"><img src="${src("map"+s.mp)}" alt="">${cs.map(c=>`<button type="button" class="pin ${pinK(c)}${s.f&&!(s.f==="gear"?c.gear||c.item:c[s.f])?" off":""}${s.sel===c.id?" sel":""}" data-pin="${c.id}" style="left:${c.px}%;top:${c.py}%" aria-label="${esc(c.n)} 레벨 ${c.lv}">${c.lv}</button>`).join("")}</div></div><div id="mc"></div>`;
+   <div class="mapbox" id="mb" tabindex="0" aria-label="${esc(m.n)} 지도"><div class="mapin" id="mi" style="width:${m.w*s.z}px;height:${m.h*s.z}px"><img src="${src("map"+s.mp)}" alt="">${cs.map(c=>`<button type="button" class="pin ${pinK(c)}${s.f&&!(s.f==="gear"?c.gear||c.item:c[s.f])?" off":""}${s.sel===c.id?" sel":""}" data-pin="${c.id}" data-n="${esc(c.n)}" style="left:${c.px}%;top:${c.py}%" aria-label="${esc(c.n)} 레벨 ${c.lv}">${c.lv}</button>`).join("")}</div></div><div id="mc"></div>`;
   const mb=$("#mb"); cur={t:"map",s};
   const focus=c=>{mb.scrollLeft=c.px/100*m.w*s.z-mb.clientWidth/2;mb.scrollTop=c.py/100*m.h*s.z-mb.clientHeight/2};
   const card=()=>{const c=CAVE[s.sel]; $("#mc").innerHTML=c&&c.mp==s.mp?`<div class="list" style="margin-top:12px"><div class="item open"><div class="detail" style="border:0"><h2 style="margin:12px 0 0"><a class="j" href="#cave/${c.id}">${esc(c.n)}</a><small>Lv ${c.lv}</small></h2><p>${rewards(c)}</p>${caveDetail(c)}</div></div></div>`:'<p class="fine">숫자를 누르면 그 지역의 정보가 아래에 나옵니다.</p>';};
@@ -470,7 +471,10 @@ function wv(k,l){const n=l-1;return ({10:[l+1,l+4],11:[l+2,l+6],12:[F(5*n/4)+5,F
 function av(k,l){const n=l-1;return {10:`MP ${l+3}, RES ${F(n/2)+2}`,11:`HP ${2*n+12}, DEF ${F(n/2)+2}`,12:`HP ${2*n+8}`,13:`HP ${F(n/5)+1}, DEF ${F(n/3)+2}`,14:`방패 ${F(n/2)+4}`}[k]}
 
 /* ── 이동과 조작 ── */
+/* 내 세이브에서 다른 화면으로 갔다 돌아오면 보던 자리와 펼쳐 둔 것을 되돌린다 */
+const BK={v:"",y:0,o:[]};
 function go(){
+  const was=BK.v; if(was==="save"){BK.y=scrollY;BK.o=$$("#out details").map(d=>d.open)}
   const [t,id]=decodeURIComponent(location.hash.slice(1)||"home").split("/"), v=V[t]?t:"home";
   $("#tabs").innerHTML=TABS.map(([k,n])=>`<a href="#${k}"${k===v?' aria-current="page"':""}>${n}</a>`).join("");
   document.title=(v==="home"?"":TABS.find(x=>x[0]===v)[1]+" · ")+"LostWorld2 도감";
@@ -478,6 +482,7 @@ function go(){
   if(id&&v!=="map"){ for(const k in s) if(!["lv","sort"].includes(k)||v==="cave") delete s[k]; s.q=""; s.open=id; s.dl=null; }
   cur=null; V[v](id);
   const a=$('#tabs [aria-current]'); if(a) a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.clientWidth/2+a.offsetWidth/2;
+  BK.v=v; if(v==="save"&&was&&was!=="save"){ const d=$$("#out details"); if(d.length===BK.o.length) d.forEach((e,i)=>{e.open=BK.o[i]}); scrollTo(0,BK.y); return }
   if(id&&v!=="map"){ const e=$$(".item").find(x=>x.dataset.id===id); if(e) e.scrollIntoView({block:"start"}); } else scrollTo(0,0);
 }
 addEventListener("hashchange",go);
@@ -503,6 +508,6 @@ $("#foot").textContent=`LostWorld2 ${D.ver} 기준입니다. 게임이 업데이
 <script src="builddata.js?v=f79d5050"></script>
 <script src="build.js?v=0a04f572"></script>
 <script src="craft.js?v=20167385"></script>
-<script src="play.js?v=a0d33d4c"></script>
+<script src="play.js?v=bb0b8652"></script>
 </body>
 </html>
