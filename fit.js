@@ -3,7 +3,9 @@
 (function (root) {
 "use strict";
 const T = c => c[0] === "w" ? WEP[c[1]] : c[0] === "a" ? ARM[c[1]] : SK[c[1]], SLOT = 4;
-const slots = cs => cs.reduce((a, c) => a + T(c).sl, 0), key = c => c[0] + c[1] + (c[2] ? JSON.stringify(c[2]) : ""), conf = us => us.map(u => u.v + ":" + u.c.map(key).join(",")).join("|");
+const slots = cs => cs.reduce((a, c) => a + T(c).sl, 0), key = c => c[0] + c[1] + (c[2] ? JSON.stringify(c[2]) : "");
+/* 순서가 뜻이 있는 것은 무기, 방패, 쓰는 마법뿐이다. 나머지 방어구와 늘 켜진 마법은 자리만 다르면 같은 조합으로 친다 */
+const turn = c => c[0] === "w" || (c[0] === "a" ? ARM[c[1]].k === 14 : !SK[c[1]].pe), order = cs => cs.filter(turn).map(key).join() + "/" + cs.filter(c => !turn(c)).map(key).sort().join(), conf = us => us.map(u => u.v + ":" + order(u.c)).join("|");
 const can = (m, c) => c[0] === "w" ? !m.pw.includes(WEP[c[1]].k) : c[0] === "a" ? !m.pa.includes(ARM[c[1]].k) : true;
 function legal(u, cs) {
   if (slots(cs) > SLOT) return false; const seen = new Set();
@@ -72,12 +74,13 @@ function* climb(st, P, o) {
 }
 /* 처음 상태와 얼마나 다른지 */
 const less = (a, b) => { const q = b.map(key); return a.filter(c => { const i = q.indexOf(key(c)); if (i < 0) return true; q.splice(i, 1); return false; }).length; };
-const far = (X, O) => X.reduce((s, u, i) => { const o = O[i], d = less(u.c, o.c) + less(o.c, u.c); return s + d + (!d && u.c.map(key).join() !== o.c.map(key).join() ? .5 : 0) + (u.v !== o.v ? 1 : 0); }, 0);
-/* 되돌려도 성공률이 그대로인 바꾸기와 사기는 뺀다 */
+const far = (X, O) => X.reduce((s, u, i) => { const o = O[i], d = less(u.c, o.c) + less(o.c, u.c); return s + d + (!d && order(u.c) !== order(o.c) ? .5 : 0) + (u.v !== o.v ? 1 : 0); }, 0);
+/* 되돌려도 성공률이 그대로인 바꾸기와 사기는 뺀다. 우연히 조금 낮게 나온 것까지 버리지 않도록, 애매하면 두 배로 더 돌려 합친 값으로 정한다.
+   새로 끼운 것을 그냥 빼는 바꾸기는 3% 까지 봐준다 */
 function* tidy(st, P, O) {
-  let cur = st, base = yield* deep(cur.us, P, many(P), { round: 9, rounds: 9, at: 0 }); const floor = base.s - .012;
-  for (let n = 0; n < 12; n++) { const d = far(cur.us, O); if (!d) break; const a = moves(cur).map(x => ({ ...x, d: d - far(x.us, O) })).filter(x => x.d > 0); let ok = null; if (!a.length) break;
-    for (const x of (yield* screen(a, P, [[20, 8], [100, 5]], { round: 9, rounds: 9 }, 0, 1)).sort((p, q) => q.d - p.d || q.r.s - p.r.s)) { const r = yield* deep(x.us, P, many(P), { round: 9, rounds: 9, at: .9 }); if (r.s >= floor) { ok = x; base = r; break; } }
+  const N = many(P), at = { round: 9, rounds: 9, at: .9 }; let cur = st, base = yield* deep(cur.us, P, N * 2, at); const floor = base.s - .015, cards = us => us.reduce((s, u) => s + u.c.length, 0);
+  for (let n = 0; n < 12; n++) { const d = far(cur.us, O); if (!d) break; const a = moves(cur).map(x => ({ ...x, d: d - far(x.us, O), lo: cards(x.us) < cards(cur.us) ? floor - .015 : floor })).filter(x => x.d > 0); let ok = null; if (!a.length) break;
+    for (const x of (yield* screen(a, P, [[40, 12], [150, 8]], at, 0, 1)).sort((p, q) => q.d - p.d || q.r.s - p.r.s)) { let r = yield* deep(x.us, P, N, at); if (r.s < x.lo - .03) continue; if (r.s < x.lo + .005) { const q = yield* deep(x.us, P, N * 2, at); r = { s: (r.s + 2 * q.s) / 3, ok: r.ok.map((v, i) => (v + 2 * q.ok[i]) / 3) }; } if (r.s >= x.lo) { ok = x; base = r; break; } }
     if (!ok) break; cur = ok; }
   return { st: cur, r: base };
 }
@@ -102,5 +105,5 @@ function* shopping(st, P, items, o) {
 }
 /* 목표를 스스로 고른다: 이길 가망은 있지만 아직 90% 가 안 되는 곳, 없으면 가장 멀리 가는 곳 하나 */
 function aim(us, L) { const a = L.map(x => ({ ...x, r: score(us, [x.fs], 80) })), q = a.filter(x => x.r.ok[0] >= .03 && x.r.ok[0] < .9).sort((x, y) => y.r.s - x.r.s).slice(0, 3); return q.length ? q : a.filter(x => x.r.ok[0] < .9).sort((x, y) => y.r.s - x.r.s).slice(0, 1); }
-const root2 = { aim, deep, shopping, tidy, far, start, trim, score, moves, climb, legal, learned, key, slots }; if (typeof module !== "undefined") module.exports = root2; root.LW2Fit = root2;
+const root2 = { order, aim, deep, shopping, tidy, far, start, trim, score, moves, climb, legal, learned, key, slots }; if (typeof module !== "undefined") module.exports = root2; root.LW2Fit = root2;
 })(typeof window !== "undefined" ? window : globalThis);
