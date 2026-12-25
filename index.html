@@ -109,6 +109,7 @@ tr.on td{background:var(--slot);color:var(--ink)}
 .foe{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;padding:4px 0;border-top:1px dotted var(--line)}
 .foe:first-of-type{border-top:0}
 .gear{font-size:12px;color:var(--muted)}
+.cft th,.cft td{white-space:normal;text-align:left;vertical-align:top;font-family:inherit}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:18px}
 .card{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;box-shadow:var(--shadow)}
 .card:hover{border-color:var(--accent)}
@@ -258,6 +259,7 @@ function gearDetail(o,isW){
     :cell("HP",o.hp?"+"+o.hp:"")+cell("MP",o.mp?"+"+o.mp:"")+cell("DEF",o.df?"+"+o.df:"")+cell("방패 방어",o.sd?"+"+o.sd:"")+cell("RES",o.res?"+"+o.res:"")+cell("내성",o.sg?o.sg.map(el).join(""):"")+cell("자동 HP 회복",o.ah?"+"+o.ah:"")+cell("전투 시작 HP 회복",o.sh0?"+"+o.sh0:"")+cell("전투 시작 MP 회복",o.sm0?"+"+o.sm0:"");
   return `<p class="desc">${esc(o.d)}</p><dl class="dgrid">${c}${cell("SPD",o.spd||"0")}${cell("차지하는 칸",o.sl+"칸")}${cell("가격",nf(o.pr)+" 골드")}${cell("판매가",nf(Math.floor(o.pr/5))+" 골드")}</dl>
   ${blk("얻는 곳",(o.sh.length?`<p>${lB(isW?"WeaponShop":"ArmorShop")} Lv ${o.sh.join(", ")} 에서 팝니다.</p>`:"")+(ch.length?`<p>보물상자</p><ul>${ch.join("")}</ul>`:"")||'<p class="muted">상점과 보물상자 데이터에는 없습니다.</p>')}
+  ${blk("강화",`<p><a class="j" href="#craft/${o.id}">붙는 능력과 확률 보기</a></p>`)}
   ${ws.length?blk("이 장비를 쓰는 적",`<p>${ws.map(lM).join(", ")}</p>`):""}`;
 }
 const TT={1:"정면의 적",2:"원거리",3:"적 전열",4:"적",5:"아군",6:"적 후열",60:"자신",61:"아군 전열",62:"아군 후열"},TR=["하나","관통","전체"];
@@ -411,7 +413,7 @@ function home(){
    <h2>자료</h2><div class="cards" style="margin-top:0">
    ${c("mon","몬스터",D.mon.length,"레벨별 능력치, 속성, 만나는 곳",pick(D.mon,5))}${c("wep","무기",D.wep.length,"피해, 가격, 파는 상점",pick(D.wep,5))}${c("arm","방어구",D.arm.length,"능력치, 내성, 파는 상점",pick(D.arm,5))}
    ${c("sk","마법",D.sk.length,"MP, 위력, 배우는 직업",pick(D.sk,5))}${c("job","직업",D.job.length,"효과, 얻는 지역, 필요 경험치",pick(D.job,5))}${c("bld","건물·상점",D.bld.length,"효과, 비용, 파는 물건",pick(D.bld,5))}
-   ${c("cave","지역",D.cave.length,"나오는 적과 장비, 상자, 수련 효율")}${c("map","지도",2,"귀환의 땅과 황금빛 모래벌판")}${c("guild","토벌 보스",D.guild.length,"길드 보스의 HP 와 장비")}${c("rule","원리","","피해 계산, 성장, 보상, 강화")}${c("build","빌드","","단계별 추천 구성과 자리마다 좋은 몬스터")}</div>
+   ${c("cave","지역",D.cave.length,"나오는 적과 장비, 상자, 수련 효율")}${c("map","지도",2,"귀환의 땅과 황금빛 모래벌판")}${c("guild","토벌 보스",D.guild.length,"길드 보스의 HP 와 장비")}${c("rule","원리","","피해 계산, 성장, 보상")}${c("build","빌드","","단계별 추천 구성과 자리마다 좋은 몬스터")}${c("craft","강화","","장비에 붙는 능력과 확률")}</div>
    <h2>빨리 찾기</h2><div class="cards">
    <a class="card" href="#cave" data-go="cave:sort=tx"><b>수련 경험치가 많은 곳</b><span>지역을 시간당 경험치 순으로 봅니다.</span></a>
    <a class="card" href="#cave" data-go="cave:sort=tg"><b>수련 골드가 많은 곳</b><span>지역을 시간당 골드 순으로 봅니다.</span></a>
@@ -453,7 +455,7 @@ function rule(){
    f(`방어구 수치 ${OK}`,tbl(["종류","Lv 1","Lv 10","Lv 18","SPD","칸"],Object.entries(D.ak).map(([k,n])=>[n,...[1,10,18].map(l=>av(+k,l)),{10:0,11:-6,12:0,13:-1,14:-2}[k],k==11?2:1])))+
    f(`가격은 레벨과 종류, 붙은 능력으로 정해짐 ${OK}`,`<p>방어구 상점 Lv 1 화면의 7종과 가격, 능력치가 모두 같았습니다. 무기 가격은 같은 식으로 낸 값이고 화면으로는 아직 맞춰 보지 못했습니다.</p>`)+
    f(`판매가는 구매가의 1/5 ${RD}`,`<p>나누어떨어지지 않으면 소수점 아래를 버립니다.</p>`)+
-   f(`강화 재료는 강화 단계까지 같은 장비 ${RD}`,`<p>한 번 할 때마다 새 능력이 하나 붙고, 같은 능력은 3단계까지 오릅니다. 방어 무시는 단계마다 10%, 첫 타격과 빈사 피해는 15% × 단계 + 15%, 물리 반사는 30% × 단계 + 10%, 마법 MP 절감은 10% × 단계 + 5% 입니다.</p><p>피해, DEF 같은 능력치 강화는 같은 종류의 한 레벨 위 장비와의 차이만큼 오르고, 단계마다 적어도 1 은 오릅니다. 최대 HP 는 단계마다 장비 레벨 + 4 입니다.</p>`))}
+   f(`강화 능력치는 한 레벨 위 장비와의 차이만큼 ${RD}`,`<p>피해, DEF 같은 능력치 강화는 같은 종류의 한 레벨 위 장비와의 차이만큼 오르고, 단계마다 적어도 1 은 오릅니다. 방법과 붙는 능력, 확률은 <a class="j" href="#craft">강화</a> 탭에 있습니다.</p>`))}
   ${blk("몬스터 모으기",
    f(`카드와 경험치는 수련, 상자는 재탐험 ${RD}`,"<p>깬 지역을 재탐험하면 강적이 나오지 않고, 재료가 있는 지역이면 그 자리에서 절반 확률로 재료 상자가 나옵니다. 시간당 경험치와 카드는 견줄 수 있는 238곳 모두 수련이 많았고, 골드도 222곳에서 수련이 많았습니다.</p>")+
    f(`융합은 같은 랭크끼리, 재료 카드의 절반을 넘김 ${RD}`,`<p>재료 몬스터는 사라집니다. 누적 카드가 2장 이상이어야 재료로 쓸 수 있습니다.</p>`)+
@@ -496,6 +498,7 @@ $("#foot").textContent=`LostWorld2 ${D.ver} 기준입니다. 게임이 업데이
 </script>
 <script src="builddata.js?v=f79d5050"></script>
 <script src="build.js?v=0a04f572"></script>
-<script src="play.js?v=d11b3c81"></script>
+<script src="craft.js?v=20167385"></script>
+<script src="play.js?v=fbbc1ea1"></script>
 </body>
 </html>
