@@ -154,7 +154,7 @@ tr.on td{background:var(--slot);color:var(--ink)}
 .mb>.in{padding:10px 12px;border-top:1px dashed var(--line)}
 .big{font-family:var(--serif);font-size:26px;color:var(--ink);margin:0 0 4px} .big.g{color:var(--good)} .big.y{color:var(--c-item)} .big.r{color:var(--c-mon)}
 .blk h4{margin:12px 0 2px;font-size:13px;color:var(--ink)} .tn{margin:8px 0 2px!important;font-size:12px;color:var(--faint)} .lg{list-style:none;padding:0!important} .lg li{margin:0;padding:2px 0;border-top:1px dotted var(--line)} .fo{color:var(--c-mon)}
-.bd{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px dotted var(--line)} .bd:first-of-type{border-top:0} .bd>div{flex:1;min-width:0;font-size:13px} .bd p{margin:0 0 2px;font-size:14px} .bd .no{min-width:18px;text-align:right;color:var(--faint)} .bd .num{font-size:15px}
+.bd{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px dotted var(--line)} .bd:first-of-type{border-top:0} .bd>div{flex:1;min-width:0;font-size:13px} .bd p{margin:0 0 2px;font-size:14px} .bd .no{min-width:18px;text-align:right;color:var(--faint)} .bd .num{font-size:15px;text-align:right;line-height:1.35;white-space:nowrap} .bd .num small{font-size:11px;font-weight:400}
 .how ol{margin:6px 0 0;padding-left:20px} .how li{margin:0 0 14px} .how li p{margin:6px 0} .how pre{margin:6px 0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--raised);font:12.5px/1.6 var(--mono);overflow-x:auto;user-select:all} .how code{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
 .up{border:1.5px dashed var(--line);border-radius:10px;padding:18px;text-align:center;background:var(--surface);margin-top:14px} .up.on{border-color:var(--accent);background:var(--raised)} .up code{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
 .btn{display:inline-block;padding:9px 18px;border-radius:8px;background:var(--accent);color:var(--on-accent);cursor:pointer;font-weight:500} .btn.alt{background:none;color:var(--accent);border:1px solid var(--accent)} .btn input{position:absolute;opacity:0;width:1px;height:1px} .btn:focus-within{outline:2px solid var(--accent);outline-offset:2px} .btn[hidden]{display:none}
@@ -427,7 +427,7 @@ function home(){
    <h2>자료</h2><div class="cards" style="margin-top:0">
    ${c("mon","몬스터",D.mon.length,"레벨별 능력치, 속성, 만나는 곳",pick(D.mon,5))}${c("wep","무기",D.wep.length,"피해, 가격, 파는 상점",pick(D.wep,5))}${c("arm","방어구",D.arm.length,"능력치, 내성, 파는 상점",pick(D.arm,5))}
    ${c("sk","마법",D.sk.length,"MP, 위력, 배우는 직업",pick(D.sk,5))}${c("job","직업",D.job.length,"효과, 얻는 지역, 필요 경험치",pick(D.job,5))}${c("bld","건물·상점",D.bld.length,"효과, 비용, 파는 물건",pick(D.bld,5))}
-   ${c("cave","지역",D.cave.length,"나오는 적과 장비, 상자, 수련 효율")}${c("map","지도",2,Object.keys(D.maps).map(mapN).map(esc).join(", "))}${c("guild","토벌 보스",D.guild.length,"길드 보스의 HP 와 장비")}${c("rule","원리","","피해 계산, 성장, 보상")}${c("build","빌드","","단계별 추천 구성과 자리마다 좋은 몬스터")}${c("craft","강화","","장비에 붙는 능력과 확률")}</div>
+   ${c("cave","지역",D.cave.length,"나오는 적과 장비, 상자, 수련 효율")}${c("map","지도",2,Object.keys(D.maps).map(mapN).map(esc).join(", "))}${c("guild","토벌 보스",D.guild.length,"길드 보스의 HP 와 장비")}${c("rule","원리","","피해 계산, 성장, 보상")}${c("build","빌드","","수련과 모험에 좋은 구성과 자리마다 좋은 몬스터")}${c("craft","강화","","장비에 붙는 능력과 확률")}</div>
    <h2>빨리 찾기</h2><div class="cards">
    <a class="card" href="#cave" data-go="cave:sort=tx&mp=1"><b>수련 경험치가 많은 곳</b><span>지역을 시간당 경험치 순으로 봅니다.</span></a>
    <a class="card" href="#cave" data-go="cave:sort=tg&mp=1"><b>수련 골드가 많은 곳</b><span>지역을 시간당 골드 순으로 봅니다.</span></a>
@@ -515,8 +515,8 @@ document.addEventListener("input",e=>{
 document.addEventListener("change",e=>{if(cur?.cfg&&e.target.matches("select[data-f]")){cur.s[e.target.dataset.f]=e.target.value;cur.draw()}});
 $("#foot").textContent=`LostWorld2 ${D.ver} 기준입니다. 게임이 업데이트되면 수치가 달라질 수 있습니다. 게임의 이름과 그림은 TownSoft 의 것이며, 이 도감은 개인이 만든 비공식 자료입니다.`;
 </script>
-<script src="builddata.js?v=48d789dd"></script>
-<script src="build.js?v=f54157ec"></script>
+<script src="builddata.js?v=66896d7d"></script>
+<script src="build.js?v=53d50fb0"></script>
 <script src="craft.js?v=20167385"></script>
 <script src="play.js?v=37d5ef99"></script>
 </body>
