@@ -322,7 +322,7 @@ function bldExtra(b){
   if(b.id==="Warehouse") return tbl(["Lv","미장착 장비 한도"],[1,2,3,4,5,6,7,8].map(l=>[l,nf(10+10*l)]));
   const s=b.id.match(/^MonsterSynthesis(.)$/); if(s) return `<p>맡긴 ${s[1]}랭크 몬스터의 카드가 하루에 이만큼 늘어납니다.</p>`+tbl(["Lv","하루 카드"],[1,1.5,2,3].map((x,i)=>[i+1,+(SYN[s[1]]*x).toFixed(1)]));
   if(b.id==="MonsterFusion") return "<p>랭크별로 필요한 융합소 레벨은 C 1, B 2, A 3, S 4, S+ 5 입니다. C 는 배치하지 않아도 됩니다.</p>";
-  if(b.id==="MonsterShop") return `<p>진열 칸은 상점 레벨 + 3 (가진 몬스터 수까지) 입니다. ★1 몬스터의 가격은 아래와 같고, ★이 하나 오를 때마다 1.2배입니다.</p>`+tbl(["Lv",...D.rk],[1,2,3,4,5].map(l=>[l,...[5000,3000,2000,800,300].map(p=>nf(Math.ceil(p*(1+.25*(l-1))/100-1e-9)*100))]));
+  if(b.id==="MonsterShop") return `<p>진열 칸은 상점 레벨 + 3 (가진 몬스터 수까지) 입니다. GRADE 1 몬스터의 가격은 아래와 같고, GRADE 가 하나 오를 때마다 1.2배입니다.</p>`+tbl(["Lv",...D.rk],[1,2,3,4,5].map(l=>[l,...[5000,3000,2000,800,300].map(p=>nf(Math.ceil(p*(1+.25*(l-1))/100-1e-9)*100))]));
   return "";
 }
 function bldDetail(b){
@@ -362,12 +362,12 @@ const ELO=Object.entries(D.el).filter(([k])=>k<30);
 const uniq=(a,f)=>[...new Set(a.map(f))].sort((x,y)=>x-y);
 const V={
  mon(){ listView("mon",{data:D.mon,ph:"몬스터 이름·설명 검색",level:1,text:m=>m.n+" "+m.d,
-  filters:[{k:"rk",n:"랭크",o:D.rk.map((r,i)=>[i,r])},{k:"tr",n:"특징",o:[["g1","★1"],["g2","★2"],["v1","전열"],["v0","후열"],["sk","고유 마법"],["fly","비행"],["und","언데드"],["ber","광폭"],["ref","물리 반사"],["ah","자동 회복"]]}],
+  filters:[{k:"rk",n:"랭크",o:D.rk.map((r,i)=>[i,r])},{k:"tr",n:"특징",o:[["g1","GRADE 1"],["g2","GRADE 2"],["v1","전열"],["v0","후열"],["sk","고유 마법"],["fly","비행"],["und","언데드"],["ber","광폭"],["ref","물리 반사"],["ah","자동 회복"]]}],
   selects:[{k:"wk",n:"약점 속성",o:ELO}],sorts:[["","만나는 순"],...Object.entries(STN).map(([k,n])=>[k,n+" 높은 순"]),["pt","코스트 낮은 순"]],
   pass:(m,s)=>(s.rk===""||m.r==s.rk)&&(!s.wk||m.wk.includes(+s.wk))&&(!s.tr||({g1:m.gr===1,g2:m.gr===2,v1:m.v,v0:!m.v,sk:m.sk.length}[s.tr]??m[s.tr])),
   sort:(a,s)=>s.sort==="pt"?[...a].sort((x,y)=>x.pt-y.pt):s.sort?[...a].sort((x,y)=>stL(y,s.sort,s.lv)-stL(x,s.sort,s.lv)):a,
-  row:(m,s)=>row(m,rk(m.r)+esc(m.n),`<span class="tag">★${m.gr}</span>${traits(m)}${m.v?"전열":"후열"}${m.sk.length?" · "+m.sk.map(k=>esc(SK[k].n)).join(", "):""}`,["hp","atk","def","mag","res","spd"].concat(s.sort==="mp"||s.sort==="heal"?[s.sort]:[]).map(k=>[STN[k],stL(m,k,s.lv),s.sort===k]),m.i),
-  detail:(m,s)=>monDetail(m,s.dl||s.lv),note:'<p class="fine">줄에 보이는 능력치는 기준 레벨의 값이고 장비는 뺀 값입니다. ★1 은 Lv 30, ★2 는 Lv 40 까지 오릅니다.</p>'}); },
+  row:(m,s)=>row(m,rk(m.r)+esc(m.n),`<span class="tag">GRADE ${m.gr}</span>${traits(m)}${m.v?"전열":"후열"}${m.sk.length?" · "+m.sk.map(k=>esc(SK[k].n)).join(", "):""}`,["hp","atk","def","mag","res","spd"].concat(s.sort==="mp"||s.sort==="heal"?[s.sort]:[]).map(k=>[STN[k],stL(m,k,s.lv),s.sort===k]),m.i),
+  detail:(m,s)=>monDetail(m,s.dl||s.lv),note:'<p class="fine">줄에 보이는 능력치는 기준 레벨의 값이고 장비는 뺀 값입니다. GRADE 는 타고난 등급이라 바뀌지 않으며, GRADE 1 은 Lv 30, GRADE 2 는 Lv 40 까지 오릅니다.</p>'}); },
  wep(){ gear("wep",D.wep,D.wk,"무기 이름·설명 검색",w=>[["피해",w.mn+"~"+w.mxd],w.mag?["MAG","+"+w.mag]:null,["SPD",w.spd],["가격",nf(w.pr)]],1); },
  arm(){ gear("arm",D.arm,D.ak,"방어구 이름·설명 검색",a=>[a.hp?["HP","+"+a.hp]:null,a.mp?["MP","+"+a.mp]:null,a.df?["DEF","+"+a.df]:null,a.sd?["방패","+"+a.sd]:null,a.res?["RES","+"+a.res]:null,["SPD",a.spd],["가격",nf(a.pr)]],0); },
  sk(){ listView("sk",{data:D.sk,ph:"마법 이름·설명 검색",text:s=>s.n+" "+s.d,filters:[{k:"k",n:"종류",o:[[20,"공격"],[32,"회복"],[30,"효과"],[10,"항상 발동"]]}],pass:(o,s)=>!s.k||o.k==s.k,
@@ -453,8 +453,8 @@ function rule(){
    f("속성 상성","<p>약점은 피해가 늘고 내성은 줄고 무효는 받지 않습니다. 장비로 얻은 내성과 약점은 서로 지워지지만, 몬스터가 타고난 상성은 장비로 지울 수 없습니다.</p>")+
    f(`승부가 나지 않으면 15턴, 강적은 30턴에 끝 ${RD}`,`<p>길드 토벌은 5턴입니다.</p>`))}
   ${blk("몬스터 성장",
-   f(`HP 와 MP 를 포함한 능력치 표 ${OK}`,`<p>적 975마리의 HP 와 MP 를 기록과 맞춰 972마리가 같았습니다. 최대 레벨은 20 + ★ × 10 입니다. 능력치마다 초반에 크는 형, 후반에 크는 형이 따로 있습니다.</p>`)+
-   f(`레벨업마다 카드를 쓰고, 랭크가 높을수록 적게 듦 ${OK}`,`<p>★1 몬스터가 그 레벨이 될 때 쓰는 장수이고, 괄호는 Lv 1 부터 모두 더한 장수입니다. 저장된 몬스터 8마리의 카드 사용량이 모두 이 표와 같았습니다.</p>`+tbl(["Lv",...D.rk],[2,5,10,15,20,25,30].map(l=>[l,...D.rk.map((_,r)=>{const n=g["1_"+r]?.need;return n?`${n[l-1]} (${nf(n.slice(1,l).reduce((a,b)=>a+b,0))})`:"-"})])))+
+   f(`HP 와 MP 를 포함한 능력치 표 ${OK}`,`<p>적 975마리의 HP 와 MP 를 기록과 맞춰 972마리가 같았습니다. 최대 레벨은 20 + GRADE × 10 입니다. 능력치마다 초반에 크는 형, 후반에 크는 형이 따로 있습니다.</p>`)+
+   f(`레벨업마다 카드를 쓰고, 랭크가 높을수록 적게 듦 ${OK}`,`<p>GRADE 1 몬스터가 그 레벨이 될 때 쓰는 장수이고, 괄호는 Lv 1 부터 모두 더한 장수입니다. 저장된 몬스터 8마리의 카드 사용량이 모두 이 표와 같았습니다.</p>`+tbl(["Lv",...D.rk],[2,5,10,15,20,25,30].map(l=>[l,...D.rk.map((_,r)=>{const n=g["1_"+r]?.need;return n?`${n[l-1]} (${nf(n.slice(1,l).reduce((a,b)=>a+b,0))})`:"-"})])))+
    f(`출격 코스트: S+ 8, S 6, A 4, B 3, C 2 ${RD}`,`<p>지역마다 코스트 합계의 상한이 있고, 지금 있는 지역은 모두 14 입니다. 비행·언데드·광폭·물리 반사가 있으면 랭크가 A 이상으로 올라가 코스트도 늘어납니다.</p>`))}
   ${blk("보상",
    f(`경험치는 정해진 값, 강적이 나오는 전투는 10배 ${OK}`,`<p>성공한 모험 86건의 경험치 합계가 모두 같았습니다. 실패하면 받지 못합니다.</p>`)+
@@ -518,6 +518,6 @@ $("#foot").textContent=`LostWorld2 ${D.ver} 기준입니다. 게임이 업데이
 <script src="builddata.js?v=48d789dd"></script>
 <script src="build.js?v=f54157ec"></script>
 <script src="craft.js?v=20167385"></script>
-<script src="play.js?v=309aab7c"></script>
+<script src="play.js?v=37d5ef99"></script>
 </body>
 </html>

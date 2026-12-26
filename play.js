@@ -26,7 +26,7 @@ const partyOf=p=>p.ids.map(i=>SAVE.d.mon.find(x=>x.id===i)).filter(x=>x&&MON[x.m
 /* ── 몬스터 하나를 고치는 칸 ── */
 const opt=(v,n,s)=>`<option value="${esc(v)}"${s?" selected":""}>${esc(n)}</option>`, sel=(p,k,o,lb,x)=>`<select id="u-${p}-${k}" data-u="${p}" data-k="${k}" aria-label="${lb}"${x||""}>${o}</select>`;
 const rng=(a,b,s,f)=>Array.from({length:b-a+1},(_,i)=>opt(a+i,f?f(a+i):a+i,a+i===s)).join("");
-const monOpts=(u,empty)=>(empty?opt("","비워 두기",!u):"")+(mine().length?`<optgroup label="내 몬스터 (세이브)">${mine().map(x=>opt("s:"+x.id,`${MON[x.m].n} Lv ${x.l}`,u&&u.sv===x.id)).join("")}</optgroup>`:"")+[1,2].map(g=>`<optgroup label="★${g}">${[...D.mon].filter(m=>m.gr===g).sort((a,b)=>a.n.localeCompare(b.n,"ko")).map(m=>opt(m.id,`${m.n} (${D.rk[m.r]})`,u&&!u.sv&&u.m===m.id)).join("")}</optgroup>`).join("");
+const monOpts=(u,empty)=>(empty?opt("","비워 두기",!u):"")+(mine().length?`<optgroup label="내 몬스터 (세이브)">${mine().map(x=>opt("s:"+x.id,`${MON[x.m].n} Lv ${x.l}`,u&&u.sv===x.id)).join("")}</optgroup>`:"")+[1,2].map(g=>`<optgroup label="GRADE ${g}">${[...D.mon].filter(m=>m.gr===g).sort((a,b)=>a.n.localeCompare(b.n,"ko")).map(m=>opt(m.id,`${m.n} (${D.rk[m.r]})`,u&&!u.sv&&u.m===m.id)).join("")}</optgroup>`).join("");
 const itTxt=(t,o)=>t==="w"?`${o.n} Lv ${o.lv} (${o.mn}~${o.mxd}${o.mag?", MAG +"+o.mag:""})`:t==="a"?`${o.n} Lv ${o.lv} (${[o.hp&&"HP +"+o.hp,o.mp&&"MP +"+o.mp,o.df&&"DEF +"+o.df,o.sd&&"방패 +"+o.sd,o.res&&"RES +"+o.res].filter(Boolean).join(", ")})`:o.pe?`${o.n} (항상 발동)`:`${o.n} (MP ${o.mp}${o.mxd?`, ${o.mn}~${o.mxd}`:""})`;
 function cardOpts(u,c){
   const m=MON[u.m], g=(lb,t,a)=>a.length?`<optgroup label="${lb}">${a.map(o=>opt(t+":"+o.id,itTxt(t,o),c&&c[0]===t&&c[1]===o.id)).join("")}</optgroup>`:"", lvs=a=>[...a].sort((x,y)=>x.lv-y.lv);
